@@ -1,5 +1,7 @@
 # MediScan AI — Clinical Report Intelligence
 
+![MediScan AI — Editorial Hero and Interactive 3D DNA Double-Helix](docs/images/01-hero-dna.png)
+
 AI-powered medical report parsing, biomarker extraction, and plain-language clinical decision support built with **Next.js 16**, **Node.js / Express**, **Prisma**, and **Google Gemini 2.5 Flash**.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
@@ -19,27 +21,22 @@ AI-powered medical report parsing, biomarker extraction, and plain-language clin
 
 ## Interface Showcase
 
-### 1. Editorial Hero & Interactive 3D DNA Double-Helix
-An off-white (`#f5f5f5`) editorial layout paired with a continuous 60fps HTML5 `<canvas>` diagonal 3D DNA double-helix (`DnaHelixBackground.tsx`) with depth-of-field bokeh particles and cursor-proximity spring physics.
-
-![Hero and Diagonal 3D DNA Helix](docs/images/01-hero-dna.png)
-
-### 2. Clinical Intake Workbench & Live 7-Agent Execution Trace
+### 1. Clinical Intake Workbench & Live 7-Agent Execution Trace
 Supports drag-and-drop file uploads (`.pdf`, `.png`, `.jpg`, `.txt`), direct report text pasting, and one-click repository test cases alongside a real-time 7-agent execution waterfall (`AgentTraceWaterfall.tsx`).
 
 ![Clinical Intake Workbench and 7-Agent Trace](docs/images/02-workbench-trace.png)
 
-### 3. Biomarker Range Visualizer & Risk-Reactive Anatomical Heart
+### 2. Biomarker Range Visualizer & Risk-Reactive Anatomical Heart
 Visualizes every extracted biomarker against its laboratory reference interval (`BiomarkerRangeBar.tsx`), paired with a sticky right-margin low-poly wireframe heart & P-QRS-T ECG trace (`AnatomicalHeartTelemetry.tsx`) whose BPM and stroke tint react to the report's risk score (`64` / `84` / `112` BPM).
 
 ![Generated Health Insights and Biomarker Range Visualizer](docs/images/03-results-biomarkers.png)
 
-### 4. Clinical Insights, Consultation Questions & Follow-Up Cost Breakdown
+### 3. Clinical Insights, Consultation Questions & Follow-Up Cost Breakdown
 Provides plain-language clinical explanations, detection reasoning, specialist guidance, copyable questions to ask your doctor, itemized INR follow-up cost estimates, and a tabbed `Clinical Brief` / `Extracted JSON` / `Privacy Audit Log` export inspector.
 
 ![Clinical Insights and Follow-Up Cost Breakdown](docs/images/04-insights-export.png)
 
-### 5. Clinical Safeguards & Input Guardrails
+### 4. Clinical Safeguards & Input Guardrails
 Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-medical document rejection (`422 INVALID_MEDICAL_CONTENT`), and full multi-agent audit logging.
 
 ![Clinical Safeguards Grid](docs/images/05-safeguards-footer.png)
