@@ -4,30 +4,105 @@
  */
 
 import fs from 'node:fs';
+import path from 'node:path';
+import { v4 as uuidv4 } from 'uuid';
 import { runAnalysis } from '../agents/orchestrator.agent.js';
 import { ReportService, AnalysisService } from '../services/database.service.js';
 
+const SAMPLE_DEFINITIONS = [
+  {
+    id: 'blood-cbc',
+    label: 'Blood Panel (CBC)',
+    filename: 'test1_blood_report.txt',
+    description: 'Complete blood count & iron studies with low hemoglobin and ferritin'
+  },
+  {
+    id: 'diabetes-hba1c',
+    label: 'Diabetes / HbA1c Profile',
+    filename: 'test2_diabetes_report.txt',
+    description: 'Glycemic, lipid & kidney screening panel with elevated HbA1c'
+  },
+  {
+    id: 'non-medical-check',
+    label: 'Non-Medical Document Check',
+    filename: 'test3_fake_nonmedical.txt',
+    description: 'Validation check showing rejection of non-clinical documents'
+  }
+];
+
+export async function getSamples(req, res) {
+  try {
+    const testCasesDir = path.resolve(process.cwd(), 'test-cases');
+    const samples = SAMPLE_DEFINITIONS.map((sample) => {
+      const fullPath = path.join(testCasesDir, sample.filename);
+      const content = fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8') : '';
+      return {
+        ...sample,
+        sizeKb: parseFloat((Buffer.byteLength(content, 'utf8') / 1024).toFixed(2)),
+        content
+      };
+    });
+    return res.status(200).json({ samples });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load sample reports', message: err.message });
+  }
+}
+
 export async function analyzeReport(req, res, next) {
   try {
-    const { fileId } = req.body;
+    let activeFileId = req.body?.fileId;
+    let uploadRecord = null;
 
-    if (!fileId || typeof fileId !== 'string') {
-      return res.status(400).json({ error: 'Missing fileId', message: 'Please provide a valid fileId from a successful upload.' });
+    if (req.file) {
+      activeFileId = uuidv4();
+      const fileSizeKb = parseFloat((req.file.size / 1024).toFixed(2));
+      uploadRecord = await ReportService.createReport({
+        fileId: activeFileId,
+        originalFilename: req.file.originalname,
+        filePath: req.file.path,
+        fileType: req.file.mimetype,
+        fileSizeKb,
+        uploadedAt: new Date()
+      });
+    } else if (typeof req.body?.text === 'string' && req.body.text.trim().length > 0) {
+      activeFileId = uuidv4();
+      const dir = process.env.UPLOAD_DIR || './uploads';
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      const filename = typeof req.body.filename === 'string' && req.body.filename.trim()
+        ? req.body.filename.trim()
+        : `pasted-report-${activeFileId.slice(0, 8)}.txt`;
+      const tempPath = path.join(dir, `${activeFileId}.txt`);
+      fs.writeFileSync(tempPath, req.body.text, 'utf8');
+      const fileSizeKb = parseFloat((Buffer.byteLength(req.body.text, 'utf8') / 1024).toFixed(2));
+      uploadRecord = await ReportService.createReport({
+        fileId: activeFileId,
+        originalFilename: filename,
+        filePath: tempPath,
+        fileType: 'text/plain',
+        fileSizeKb,
+        uploadedAt: new Date()
+      });
+    } else {
+      if (!activeFileId || typeof activeFileId !== 'string') {
+        return res.status(400).json({ error: 'Missing fileId', message: 'Please provide a valid fileId, file upload, or report text.' });
+      }
+
+      uploadRecord = await ReportService.findReportByFileId(activeFileId);
+      if (!uploadRecord) {
+        return res.status(404).json({ error: 'File not found', message: 'Uploaded file record not found. Please upload your report again.' });
+      }
+
+      if (!fs.existsSync(uploadRecord.filePath)) {
+        return res.status(404).json({ error: 'File missing', message: 'The uploaded file is no longer on the server. Please upload again.' });
+      }
     }
 
-    const uploadRecord = await ReportService.findReportByFileId(fileId);
-    if (!uploadRecord) {
-      return res.status(404).json({ error: 'File not found', message: 'Uploaded file record not found. Please upload your report again.' });
-    }
-
-    if (!fs.existsSync(uploadRecord.filePath)) {
-      return res.status(404).json({ error: 'File missing', message: 'The uploaded file is no longer on the server. Please upload again.' });
-    }
-
-    const result = await runAnalysis(uploadRecord.filePath, uploadRecord.fileType, fileId);
+    const result = await runAnalysis(uploadRecord.filePath, uploadRecord.fileType, activeFileId);
 
     await AnalysisService.saveAnalysisResult({
-      fileId,
+      fileId: activeFileId,
       reportId: uploadRecord.id,
       detected_condition: result.detected_condition,
       risk_score: result.risk_score,
@@ -37,17 +112,18 @@ export async function analyzeReport(req, res, next) {
       estimated_cost: result.estimated_cost,
       extracted_metrics: JSON.stringify(result.extracted_metrics),
       detection_reasoning: result.detection_reasoning,
-      ai_model_used: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      ai_model_used: result.ai_model_used || process.env.GEMINI_MODEL || 'gemini-2.5-flash',
       processing_time_ms: result.processing_time_ms
     });
 
-    return res.status(200).json({ success: true, ...result });
+    return res.status(200).json({ success: true, isMedicalReport: true, ...result });
 
   } catch (err) {
     const msg = err.message || '';
 
     if (msg.startsWith('MEDICAL_VALIDATION_FAILED:')) {
       return res.status(422).json({
+        isMedicalReport: false,
         error: 'Not a medical document',
         message: msg.replace('MEDICAL_VALIDATION_FAILED:', '').trim(),
         code: 'INVALID_MEDICAL_CONTENT'

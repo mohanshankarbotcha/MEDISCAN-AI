@@ -36,7 +36,7 @@ export class MedicalAnalysisAgent {
   _buildUserPrompt(text, reportType) {
     return `Analyze this medical report classified as: ${reportType}
 
-Return a raw JSON object with exactly these 8 keys:
+Return a raw JSON object with these keys:
 
 "detected_condition" — condition name plus the single most important abnormal value. Max 15 words. Example: "Iron Deficiency Anemia — Hemoglobin 8.2 g/dL (Normal: 12-16 g/dL)". Never just the condition name alone.
 
@@ -53,6 +53,10 @@ Return a raw JSON object with exactly these 8 keys:
 "extracted_metrics" — JSON object where each key is a clean human-readable metric name with no underscores (use spaces and proper capitalization) and each value is the measured result plus normal range in brackets. Mark abnormal values with ⚠ prefix. Example: "⚠ 8.2 g/dL [Normal: 12.0-16.0 g/dL]".
 
 "detection_reasoning" — maximum 2 sentences. Sentence 1: exact metric values that triggered this diagnosis. Sentence 2: why those values point to this condition and not something else.
+
+"doctor_questions" — JSON array of 3 to 4 concise, plain-language questions the patient should ask their doctor based on the specific abnormal values in this report.
+
+"cost_breakdown" — JSON object with 3 short INR range strings: { "consultation": "INR ...", "confirmatory_tests": "INR ...", "follow_up_care": "INR ..." }.
 
 Medical report text:
 ${text}`;

@@ -1,213 +1,250 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
-
-@custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Dark medical theme - professional healthcare aesthetic */
-  --background: oklch(0.08 0 0);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0 0);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.12 0 0);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.65 0.18 175);
-  --primary-foreground: oklch(0.08 0 0);
-  --secondary: oklch(0.18 0 0);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.55 0.15 180);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.25 0 0);
-  --input: oklch(0.18 0 0);
-  --ring: oklch(0.65 0.18 175);
-  --chart-1: oklch(0.65 0.18 175);
-  --chart-2: oklch(0.7 0.15 200);
-  --chart-3: oklch(0.6 0.12 220);
-  --chart-4: oklch(0.75 0.1 160);
-  --chart-5: oklch(0.55 0.2 190);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.1 0 0);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.65 0.18 175);
-  --sidebar-primary-foreground: oklch(0.08 0 0);
-  --sidebar-accent: oklch(0.18 0 0);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.25 0 0);
-  --sidebar-ring: oklch(0.65 0.18 175);
-}
+  /* Canvas & Surfaces */
+  --color-canvas: #f5f5f5;
+  --color-canvas-soft: #fafafa;
+  --color-canvas-deep: #0c0a09;
+  --color-surface-card: #ffffff;
+  --color-surface-strong: #f0efed;
+  --color-surface-dark: #0c0a09;
+  --color-surface-dark-elevated: #1c1917;
 
-.dark {
-  --background: oklch(0.08 0 0);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0 0);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.12 0 0);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.65 0.18 175);
-  --primary-foreground: oklch(0.08 0 0);
-  --secondary: oklch(0.18 0 0);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.55 0.15 180);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.25 0 0);
-  --input: oklch(0.18 0 0);
-  --ring: oklch(0.65 0.18 175);
-  --chart-1: oklch(0.65 0.18 175);
-  --chart-2: oklch(0.7 0.15 200);
-  --chart-3: oklch(0.6 0.12 220);
-  --chart-4: oklch(0.75 0.1 160);
-  --chart-5: oklch(0.55 0.2 190);
-  --sidebar: oklch(0.1 0 0);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.65 0.18 175);
-  --sidebar-primary-foreground: oklch(0.08 0 0);
-  --sidebar-accent: oklch(0.18 0 0);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.25 0 0);
-  --sidebar-ring: oklch(0.65 0.18 175);
+  /* Ink & Typography */
+  --color-primary: #292524;
+  --color-primary-active: #0c0a09;
+  --color-ink: #0c0a09;
+  --color-body: #4e4e4e;
+  --color-body-strong: #292524;
+  --color-muted: #777169;
+  --color-muted-soft: #a8a29e;
+  --color-on-primary: #ffffff;
+  --color-on-dark: #ffffff;
+  --color-on-dark-soft: #a8a29e;
+
+  /* Hairlines */
+  --color-hairline: #e7e5e4;
+  --color-hairline-soft: #f0efed;
+  --color-hairline-strong: #d6d3d1;
+
+  /* Atmospheric Gradient Orbs (Decoration Only) */
+  --gradient-mint: #a7e5d3;
+  --gradient-peach: #f4c5a8;
+  --gradient-lavender: #c8b8e0;
+  --gradient-sky: #a8c8e8;
+  --gradient-rose: #e8b8c4;
+
+  /* Semantic Status (Biomarker range indicators & validation) */
+  --semantic-success: #16a34a;
+  --semantic-warning: #d97706;
+  --semantic-error: #dc2626;
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --font-serif: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  --font-sans: var(--font-sans), 'Inter', sans-serif;
+  --font-mono: var(--font-mono), 'JetBrains Mono', monospace;
+
+  --color-canvas: var(--color-canvas);
+  --color-canvas-soft: var(--color-canvas-soft);
+  --color-canvas-deep: var(--color-canvas-deep);
+  --color-surface-card: var(--color-surface-card);
+  --color-surface-strong: var(--color-surface-strong);
+  --color-surface-dark: var(--color-surface-dark);
+  --color-surface-dark-elevated: var(--color-surface-dark-elevated);
+
+  --color-primary: var(--color-primary);
+  --color-primary-active: var(--color-primary-active);
+  --color-ink: var(--color-ink);
+  --color-body: var(--color-body);
+  --color-body-strong: var(--color-body-strong);
+  --color-muted: var(--color-muted);
+  --color-muted-soft: var(--color-muted-soft);
+  --color-on-primary: var(--color-on-primary);
+  --color-on-dark: var(--color-on-dark);
+  --color-on-dark-soft: var(--color-on-dark-soft);
+
+  --color-hairline: var(--color-hairline);
+  --color-hairline-soft: var(--color-hairline-soft);
+  --color-hairline-strong: var(--color-hairline-strong);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans), 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom animations */
-@keyframes gradient {
+/* Editorial Display Typography — strictly weight 300 */
+.display-mega {
+  font-family: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: 36px;
+  line-height: 1.05;
+  letter-spacing: -1.08px;
+}
+@media (min-width: 640px) {
+  .display-mega {
+    font-size: 48px;
+    letter-spacing: -1.44px;
+  }
+}
+@media (min-width: 1024px) {
+  .display-mega {
+    font-size: 64px;
+    letter-spacing: -1.92px;
+  }
+}
+
+.display-xl {
+  font-family: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: 32px;
+  line-height: 1.08;
+  letter-spacing: -0.64px;
+}
+@media (min-width: 1024px) {
+  .display-xl {
+    font-size: 48px;
+    letter-spacing: -0.96px;
+  }
+}
+
+.display-lg {
+  font-family: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: 28px;
+  line-height: 1.17;
+  letter-spacing: -0.28px;
+}
+@media (min-width: 768px) {
+  .display-lg {
+    font-size: 36px;
+    letter-spacing: -0.36px;
+  }
+}
+
+.display-md {
+  font-family: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: 26px;
+  line-height: 1.13;
+  letter-spacing: -0.26px;
+}
+@media (min-width: 768px) {
+  .display-md {
+    font-size: 32px;
+    letter-spacing: -0.32px;
+  }
+}
+
+.display-sm {
+  font-family: var(--font-serif), 'Newsreader', 'EB Garamond', 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: 0px;
+}
+
+.title-md {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: 0px;
+}
+
+.title-sm {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.44;
+  letter-spacing: 0.18px;
+}
+
+.body-md {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.16px;
+}
+
+.body-sm {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.47;
+  letter-spacing: 0.15px;
+}
+
+.caption {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0px;
+}
+
+.caption-uppercase {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.96px;
+  text-transform: uppercase;
+}
+
+.editorial-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+.editorial-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+@keyframes orb-drift {
   0%, 100% {
-    background-position: 0% 50%;
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    background-position: 100% 50%;
+    transform: translate3d(18px, -14px, 0) scale(1.04);
   }
 }
 
-.animate-gradient {
-  animation: gradient 4s ease infinite;
+.animate-orb-slow {
+  animation: orb-drift 16s ease-in-out infinite;
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+@media print {
+  body {
+    background-color: #ffffff !important;
+  }
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
 }
 
-/* ============================================
-   MIDISCANAI — PERMANENTLY HIDE ALL DEV POPUPS
-   Covers Next.js indicators, Vercel toolbar,
-   v0 badges, and any third-party dev overlays.
-   ============================================ */
-
-/* Next.js build activity indicator */
+/* Hide Next.js dev indicators */
 [data-nextjs-build-indicator],
 [data-nextjs-build-indicator-toast-wrapper],
 nextjs-portal,
 #__next-build-watcher,
-.__next-build-watcher,
-[class*="nextjs-build"],
-[class*="next-dev"],
-[id*="__next-build"] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  overflow: hidden !important;
-  position: absolute !important;
-  left: -9999px !important;
-  top: -9999px !important;
-}
-
-/* Vercel toolbar and deployment popups */
-[data-vercel-toolbar],
-vercel-live-feedback,
-#vercel-toolbar,
-.vercel-toolbar,
-[class*="vercel-toolbar"],
-[id*="vercel-toolbar"],
-vercel-toolbar,
-#__vercel-toolbar,
-.__vercel-toolbar {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-/* v0 dev badges and watermarks */
-[data-v0-badge],
-[data-v0-watermark],
-#v0-badge,
-.v0-badge,
-[class*="v0-badge"],
-[class*="v0-watermark"],
-[class*="v0Logo"],
-[class*="v0-logo"] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-}
-
-/* Generic floating bottom-corner dev popups */
-[class*="dev-indicator"],
-[class*="dev-tools"],
-[class*="build-indicator"],
-[class*="hot-reload"],
-[id*="dev-indicator"],
-[id*="dev-tools"] {
+.__next-build-watcher {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;

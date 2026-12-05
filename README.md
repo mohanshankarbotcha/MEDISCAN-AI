@@ -1,194 +1,193 @@
-# Midiscanai — Medical Intelligence Platform
+# MediScan AI — Clinical Report Intelligence
 
-AI-powered medical report analysis built with Next.js, Node.js, and Google Gemini API (gemini-2.5-flash).
+AI-powered medical report parsing, biomarker extraction, and plain-language clinical decision support built with **Next.js 16**, **Node.js / Express**, **Prisma**, and **Google Gemini 2.5 Flash**.
 
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white) 
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white) 
-![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white) 
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) 
-![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white) 
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4.19-000000?style=for-the-badge&logo=express&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-5.14-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-## Project Description
+---
 
-Midiscanai is a professional-grade medical intelligence platform designed to bridge the gap between complex clinical reports and patient understanding. By leveraging advanced OCR and AI reasoning, it provides instant, data-driven insights from scanned reports, helping users understand their health metrics in clear, actionable language.
+## Overview
 
-The architecture is built for production environments, featuring a high-performance Next.js 14 frontend and a robust Node.js Express backend. It integrates Tesseract.js for image OCR, pdf-parse for medical documents, and Google Gemini (gemini-2.5-flash) for clinical reasoning. Data security is prioritised through HIPAA-compliant PII scrubbing and AES-256 encryption.
+**MediScan AI** bridges the gap between dense diagnostic reports and clear patient understanding. Upload a lab PDF, scanned report image (PNG/JPG), or raw report text: a 7-agent Node.js pipeline validates clinical content, scrubs personal identifiers locally before inference, extracts biomarkers against laboratory reference intervals, scores risk stratification, and generates plain-language guidance alongside doctor consultation questions and Indian Rupee (INR) follow-up cost estimates.
 
-### 🚀 Recent Updates
+---
 
-- **Google Gemini API Integration**: Transitioned the core AI reasoning and analysis pipeline from OpenRouter/OpenAI to the official **Google Gemini API** (`gemini-2.5-flash`) using the `@google/generative-ai` SDK.
-- **Robust Error Handling**: Implemented custom error categorization (such as `GEMINI_AUTH_ERROR` and `GEMINI_QUOTA_EXCEEDED`) and self-healing JSON correction.
-- **Upgraded Config & Testing Docs**: Refactored the environment configuration structure to use `GOOGLE_API_KEY` and updated the local test runner guides ([HOW_TO_TEST.md](file:///c:/Users/user/OneDrive/Desktop/MEDI-SCAN_AI/backend/test-cases/HOW_TO_TEST.md)).
+## Interface Showcase
 
-## Features
+### 1. Editorial Hero & Interactive 3D DNA Double-Helix
+An off-white (`#f5f5f5`) editorial layout paired with a continuous 60fps HTML5 `<canvas>` diagonal 3D DNA double-helix (`DnaHelixBackground.tsx`) with depth-of-field bokeh particles and cursor-proximity spring physics.
 
-- ✅ **Secure Uploads**: Support for PNG, JPG, PDF, and TXT medical reports.
-- ✅ **AI Analysis**: Deep clinical insights powered by Google Gemini.
-- ✅ **OCR Engine**: Scanned image text extraction using Tesseract.js & Sharp.
-- ✅ **PDF Extraction**: Multi-page text parsing with pdf-parse.
-- ✅ **HIPAA Compliance**: Automatic PII scrubbing before AI processing.
-- ✅ **Data Security**: AES-256-CBC encryption for sensitive stored data.
-- ✅ **Authentication**: JWT-based secure login with email verification.
-- ✅ **Audit Logging**: Comprehensive trail for sensitive system actions.
-- ✅ **Visual Dashboard**: Color-coded risk scores and condition levels.
-- ✅ **Cost Estimator**: Treatment estimates in Indian Rupees.
-- ✅ **Responsive UI**: Fully optimized for mobile and desktop screens.
-- ✅ **White-Label Branding**: Professional custom design with zero watermarks.
+![Hero and Diagonal 3D DNA Helix](docs/images/01-hero-dna.png)
+
+### 2. Clinical Intake Workbench & Live 7-Agent Execution Trace
+Supports drag-and-drop file uploads (`.pdf`, `.png`, `.jpg`, `.txt`), direct report text pasting, and one-click repository test cases alongside a real-time 7-agent execution waterfall (`AgentTraceWaterfall.tsx`).
+
+![Clinical Intake Workbench and 7-Agent Trace](docs/images/02-workbench-trace.png)
+
+### 3. Biomarker Range Visualizer & Risk-Reactive Anatomical Heart
+Visualizes every extracted biomarker against its laboratory reference interval (`BiomarkerRangeBar.tsx`), paired with a sticky right-margin low-poly wireframe heart & P-QRS-T ECG trace (`AnatomicalHeartTelemetry.tsx`) whose BPM and stroke tint react to the report's risk score (`64` / `84` / `112` BPM).
+
+![Generated Health Insights and Biomarker Range Visualizer](docs/images/03-results-biomarkers.png)
+
+### 4. Clinical Insights, Consultation Questions & Follow-Up Cost Breakdown
+Provides plain-language clinical explanations, detection reasoning, specialist guidance, copyable questions to ask your doctor, itemized INR follow-up cost estimates, and a tabbed `Clinical Brief` / `Extracted JSON` / `Privacy Audit Log` export inspector.
+
+![Clinical Insights and Follow-Up Cost Breakdown](docs/images/04-insights-export.png)
+
+### 5. Clinical Safeguards & Input Guardrails
+Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-medical document rejection (`422 INVALID_MEDICAL_CONTENT`), and full multi-agent audit logging.
+
+![Clinical Safeguards Grid](docs/images/05-safeguards-footer.png)
+
+---
+
+## Key Capabilities
+
+- **Multi-Format Ingestion:** Supports PDF (`pdf-parse`), scanned images (`Tesseract.js` + `Sharp` preprocessing), and plain text reports up to 40 MB.
+- **Pre-Inference PII Scrubbing:** `DataPrivacyAgent` redacts patient names, DOBs, phone numbers, Aadhaar/PAN IDs, emails, MRNs, and street addresses before sending text to Gemini.
+- **Non-Medical Guardrails:** `ReportProcessingAgent` rejects non-clinical uploads (invoices, receipts, inventories) with a structured `422 INVALID_MEDICAL_CONTENT` response.
+- **Live 7-Agent Traceability:** Every stage records millisecond latency (`agent_traces`), redaction metrics (`scrub_report`), and database audit logs (`AuditLog`).
+- **Editorial Bio-Visualization Layer:** High-FPS batched HTML5 Canvas graphics (`DnaHelixBackground.tsx` & `AnatomicalHeartTelemetry.tsx`) with `IntersectionObserver` pausing and `prefers-reduced-motion` support.
+- **Structured Export:** Copyable consultation questions, `.md` clinical summary download, print-ready view, and inspectable JSON/privacy logs.
+
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | Next.js 14 + React + Tailwind CSS + Framer Motion |
-| **Backend** | Node.js + Express.js |
-| **AI Model** | Google Gemini 2.5 Flash via @google/generative-ai SDK |
-| **OCR** | Tesseract.js + Sharp Image Preprocessing |
-| **PDF Parsing** | pdf-parse |
-| **Database** | PostgreSQL + Prisma ORM |
-| **Auth** | JWT + bcryptjs |
-| **Email** | Nodemailer |
-| **File Upload** | Multer |
-| **Deployment** | Vercel (Frontend) + Railway.app (Backend) |
-
-## System Architecture
-
-```mermaid
-graph TD
-    User([User]) --> Frontend[Next.js Frontend]
-    Frontend --> Backend[Node.js Express Backend]
-    
-    subgraph Processing Layer
-        Backend --> OCR[OCR Engine: Tesseract.js / pdf-parse]
-        Backend --> AI[AI Engine: Google Gemini]
-        OCR --> AI
-    end
-    
-    subgraph Data Layer
-        Backend --> DB[(PostgreSQL/SQLite Database)]
-        Backend --> Storage[Local/Cloud Storage]
-    end
-    
-    AI --> Results[Clinical Insights & Metrics]
-    Results --> Backend
-    Backend --> Frontend
-```
-
-## Multi-Agent Architecture
-
-Midiscanai uses a Multi-Agent AI system where specialized agents handle
-distinct responsibilities. All agents are coordinated by the Orchestrator.
-
-### Total Agent Count: 7
-
-### Agent Roster
-
-| Agent Name | File | Responsibility |
-|---|---|---|
-| OrchestratorAgent | `backend/src/agents/orchestrator.agent.js` | Central coordinator for the entire AI analysis pipeline, delegating tasks in sequence and collecting results. |
-| ReportProcessingAgent | `backend/src/agents/reportProcessing.agent.js` | Handles file reading, text extraction, report type detection, and basic document validation. |
-| DataPrivacyAgent | `backend/src/agents/dataPrivacy.agent.js` | HIPAA-compliant PII scrubbing before any medical text is sent to an external AI API. |
-| MedicalAnalysisAgent | `backend/src/agents/medicalAnalysis.agent.js` | Calls the Google Gemini API with the scrubbed medical text and returns the raw structured analysis. |
-| RiskAssessmentAgent | `backend/src/agents/riskAssessment.agent.js` | Validates, corrects, and enhances risk scores and ensures condition levels are consistent. |
-| RecommendationAgent | `backend/src/agents/recommendation.agent.js` | Reviews medical analysis and risk results, generating/validating specific guidance and cost. |
-| AuditAgent | `backend/src/agents/audit.agent.js` | Records a detailed non-blocking audit trail for every analysis request to the database. |
-
-### Agent Communication Flow
-
-```
-Controller → OrchestratorAgent → ReportProcessingAgent
-                             → DataPrivacyAgent
-                             → MedicalAnalysisAgent
-                             → RiskAssessmentAgent
-                             → RecommendationAgent
-                             → AuditAgent
-                            ← Collects all results
-Controller ← Final structured result
-```
-
-### Architecture Overview
-
-The Multi-Agent design ensures separation of concerns — each agent has
-one job, making the system easier to debug, test, and extend. The
-Orchestrator coordinates all agents and is the only entry point from
-the Express controller. No agent calls another agent directly except
-through the Orchestrator's context object.
-
-## Project Structure
-
-```
-MEDISCAN-AI/
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── vite.config.js  (or next.config.js)
-│
-├── backend/
-│   ├── server.js  (or src/index.js)
-│   ├── routes/
-│   ├── models/
-│   └── package.json
-│
-└── README.md
-```
-
-
-## Getting Started
-
-### Terminal 1 — Start Backend
-cd backend
-npm install
-npm run dev
-
-### Terminal 2 — Start Frontend
-cd frontend
-pnpm install
-pnpm run dev
-
-### Open in Browser
-http://localhost:3000
+| **Frontend** | Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 |
+| **Visualizations** | Custom HTML5 `<canvas>` 3D Projection Engines (`DnaHelixBackground`, `AnatomicalHeartTelemetry`) |
+| **Backend** | Node.js + Express.js (ES Modules) |
+| **AI Model** | Google Gemini 2.5 Flash via `@google/generative-ai` |
+| **OCR & Parsing** | Tesseract.js + Sharp + `pdf-parse` |
+| **Database** | SQLite + Prisma ORM (`@prisma/client`) |
+| **Security & Auth** | Helmet, CORS, `express-rate-limit`, JWT, AES-256-CBC encryption |
 
 ---
 
-### 🧪 Testing the Analysis Flow
+## Multi-Agent Pipeline Architecture
 
-1.  **Upload**: Select a medical report (JPG, PNG, or PDF). 
-    - *Note: Ensure the file size is between 10KB and 40MB.*
-2.  **Analyze**: Click on the **Analyze Report** button.
-3.  **Results**: Wait for the AI to process the document (usually 10-30 seconds). You will receive a detailed dashboard with color-coded risk metrics and clinical explanations.
+```mermaid
+graph LR
+    Client[Next.js Frontend] -->|POST /api/upload or /api/analyze| Controller[Analyze Controller]
+    Controller --> Orch[OrchestratorAgent]
+    Orch --> A1[1. ReportProcessingAgent]
+    A1 --> A2[2. DataPrivacyAgent]
+    A2 --> A3[3. MedicalAnalysisAgent]
+    A3 --> A4[4. RiskAssessmentAgent]
+    A4 --> A5[5. RecommendationAgent]
+    A5 --> A6[6. AuditAgent]
+    A6 --> Client
+```
+
+| Agent | File | Responsibility |
+|---|---|---|
+| `OrchestratorAgent` | `backend/src/agents/orchestrator.agent.js` | Coordinates the pipeline, records per-agent `durationMs` traces, and compiles the structured payload. |
+| `ReportProcessingAgent` | `backend/src/agents/reportProcessing.agent.js` | Extracts text (PDF, OCR, TXT), detects report type, and rejects non-medical documents. |
+| `DataPrivacyAgent` | `backend/src/agents/dataPrivacy.agent.js` | Scrubs patient identifiers locally prior to Gemini API inference. |
+| `MedicalAnalysisAgent` | `backend/src/agents/medicalAnalysis.agent.js` | Calls Google Gemini 2.5 Flash to extract biomarkers, explanations, reasoning, and doctor questions. |
+| `RiskAssessmentAgent` | `backend/src/agents/riskAssessment.agent.js` | Validates and normalizes `risk_score` (`0–100`) and `condition_level` (`Low` / `Medium` / `High`). |
+| `RecommendationAgent` | `backend/src/agents/recommendation.agent.js` | Validates next-step guidance, consultation questions, and itemized INR cost estimates. |
+| `AuditAgent` | `backend/src/agents/audit.agent.js` | Persists non-blocking audit logs to SQLite via Prisma. |
+
+---
+
+## Project Structure
+
+```text
+MEDISCAN-AI-main/
+├── backend/
+│   ├── prisma/
+│   │   └── schema.prisma
+│   ├── src/
+│   │   ├── agents/           # 7 specialized pipeline agents
+│   │   ├── controllers/      # auth, upload, analyze controllers
+│   │   ├── middleware/       # audit, rate limiter, security
+│   │   ├── routes/           # Express API routes
+│   │   ├── services/         # Gemini, Prisma DB, encryption, email
+│   │   └── utils/            # OCR, PDF parser, error handler
+│   ├── test-cases/           # Real sample medical & non-medical reports
+│   ├── .env.example
+│   └── package.json
+├── frontend/
+│   ├── app/                  # Next.js layout, global tokens, main page
+│   ├── components/mediscan/  # Modular UI & bio-visualization components
+│   ├── lib/
+│   │   ├── api/mediscan.ts   # Typed backend API client
+│   │   └── biomarkers.ts     # Reference-range parser
+│   ├── tailwind.config.ts
+│   └── package.json
+├── docs/images/              # Interface screenshots for documentation
+└── README.md
+```
+
+---
+
+## Getting Started (Local Development)
+
+### Prerequisites
+- **Node.js** `20.x` or `22.x`
+- **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/apikey)
+
+### 1. Backend Setup
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Edit `backend/.env` and set your `GOOGLE_API_KEY`, `SECRET_KEY` (64-char random string), and `ENCRYPTION_KEY` (64-char hex string), then initialize the SQLite database and start the server:
+
+```bash
+npx prisma db push
+npm run dev
+```
+The backend runs at **http://localhost:5000** (`GET /api/health`).
+
+### 2. Frontend Setup
+In a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open **http://localhost:3000** in your browser.
+
+---
 
 ## API Endpoints
 
-| Method | Endpoint | Auth Required | Description |
-|---|---|---|---|
-| POST | `/api/auth/signup` | No | User registration |
-| POST | `/api/auth/login` | No | User authentication |
-| POST | `/api/upload` | No* | File upload (PNG/JPG/PDF/TXT) |
-| POST | `/api/analyze` | No* | Trigger AI report analysis |
-| GET | `/api/results/:id` | No* | Retrieve analysis findings |
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Service health check |
+| `GET` | `/api/analyze/samples` | Returns repository test cases (`blood-cbc`, `diabetes-hba1c`, `non-medical-check`) |
+| `POST` | `/api/upload` | Upload medical report (`PNG`, `JPG`, `PDF`, `TXT`) |
+| `POST` | `/api/analyze` | Run 7-agent pipeline via `{ fileId }`, raw `{ text, filename }`, or `multipart/form-data` |
+| `GET` | `/api/results/:fileId` | Retrieve saved analysis result |
+| `POST` | `/api/auth/signup` | User registration |
+| `POST` | `/api/auth/login` | User authentication |
 
-*\* Auth required in production configuration.*
+---
 
 ## Environment Variables
 
 | Variable | Service | Required | Description |
 |---|---|---|---|
-| `GOOGLE_API_KEY` | Backend | Yes | Your Google AI API key from https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | Backend | No | Gemini model to use (default: gemini-2.5-flash) |
-| `DATABASE_URL` | Backend | Yes | PostgreSQL/SQLite URL |
-| `SECRET_KEY` | Backend | Yes | JWT Signing Secret |
-| `ENCRYPTION_KEY` | Backend | Yes | AES Encryption Hex Key |
-| `NEXT_PUBLIC_API_URL` | Frontend | Yes | Backend API Endpoint |
+| `GOOGLE_API_KEY` | Backend | Yes | Google Gemini API key from Google AI Studio |
+| `GEMINI_MODEL` | Backend | No | Gemini model name (default: `gemini-2.5-flash`) |
+| `DATABASE_URL` | Backend | Yes | Prisma database URL (default: `file:./dev.db`) |
+| `SECRET_KEY` | Backend | Yes | JWT signing secret |
+| `ENCRYPTION_KEY` | Backend | Yes | 64-character hex key for AES-256-CBC |
+| `NEXT_PUBLIC_API_URL` | Frontend | Yes | Backend API base URL (default: `http://localhost:5000`) |
 
 ---
 
-### Troubleshooting
-- **Analysis failed with 404 error**: This means the AI provider URL was wrong. If you migrated from OpenRouter, ensure `GOOGLE_API_KEY` is set and `OPENROUTER_API_KEY` is removed from `.env`.
+> **Decision-Support Aid Only:** MediScan AI translates medical report terminology for educational understanding and does not provide a medical diagnosis. Always review findings with a qualified physician.
 
----
-
-*Designed by Aditya Air A Boy * 
-**CREATED BY BMS**  
-Licensed under MIT
-
+**CREATED BY BMS** · Licensed under MIT

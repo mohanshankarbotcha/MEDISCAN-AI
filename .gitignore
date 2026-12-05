@@ -21,6 +21,8 @@ backend/uploads/
 # Database files
 backend/*.db
 backend/*.db-journal
+backend/prisma/*.db
+backend/prisma/*.db-journal
 backend/prisma/migrations/
 
 # OS files

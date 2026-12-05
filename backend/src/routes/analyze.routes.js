@@ -3,6 +3,10 @@
  */
 
 import express from 'express';
+import multer from 'multer';
+import path from 'node:path';
+import fs from 'node:fs';
+import { v4 as uuidv4 } from 'uuid';
 import * as analyzeController from '../controllers/analyze.controller.js';
 import { analysisLimiter } from '../middleware/rateLimiter.middleware.js';
 import { validateFileId } from '../middleware/security.middleware.js';
@@ -10,7 +14,49 @@ import { createAuditLogger } from '../middleware/audit.middleware.js';
 
 const router = express.Router();
 
-router.post('/', analysisLimiter, validateFileId, createAuditLogger, analyzeController.analyzeReport);
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = process.env.UPLOAD_DIR || './uploads';
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname) || '.txt';
+    cb(null, `${uuidv4()}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/png', 'image/jpeg', 'application/pdf', 'text/plain'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PNG, JPG, PDF, and TXT files are accepted'), false);
+    }
+  },
+  limits: { fileSize: 40 * 1024 * 1024 }
+});
+
+const optionalUpload = (req, res, next) => {
+  if (req.is('multipart/form-data')) {
+    return upload.single('file')(req, res, next);
+  }
+  return next();
+};
+
+const validateAnalyzeInput = (req, res, next) => {
+  if (req.file || (typeof req.body?.text === 'string' && req.body.text.trim().length > 0)) {
+    return next();
+  }
+  return validateFileId(req, res, next);
+};
+
+router.get('/samples', analyzeController.getSamples);
+router.post('/', analysisLimiter, optionalUpload, validateAnalyzeInput, createAuditLogger, analyzeController.analyzeReport);
 router.get('/:fileId', validateFileId, analyzeController.getResults);
 
 export default router;

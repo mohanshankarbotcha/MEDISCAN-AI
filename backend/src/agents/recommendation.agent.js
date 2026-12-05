@@ -31,8 +31,66 @@ export class RecommendationAgent {
     console.log(`[${this.agentId}] Generating recommendations for risk level: ${riskResult.condition_level}`);
     const recommendedGuidance = this._validateGuidance(analysisResult.recommended_guidance, riskResult.condition_level, reportType);
     const estimatedCost = this._validateCost(analysisResult.estimated_cost, reportType);
+    const doctorQuestions = this._validateDoctorQuestions(analysisResult.doctor_questions, analysisResult, reportType);
+    const costBreakdown = this._validateCostBreakdown(analysisResult.cost_breakdown, reportType);
     console.log(`[${this.agentId}] Recommendations finalized`);
-    return { recommended_guidance: recommendedGuidance, estimated_cost: estimatedCost };
+    return {
+      recommended_guidance: recommendedGuidance,
+      estimated_cost: estimatedCost,
+      doctor_questions: doctorQuestions,
+      cost_breakdown: costBreakdown
+    };
+  }
+
+  _validateDoctorQuestions(questions, analysisResult, reportType) {
+    if (Array.isArray(questions)) {
+      const cleaned = questions
+        .filter(q => typeof q === 'string' && q.trim().length >= 10)
+        .map(q => q.trim())
+        .slice(0, 4);
+      if (cleaned.length >= 2) return cleaned;
+    }
+
+    const condition = analysisResult?.detected_condition || reportType || 'these findings';
+    return [
+      `Which specific values in this ${reportType || 'report'} require immediate follow-up versus routine monitoring?`,
+      `What confirmatory lab tests should be repeated, and in how many weeks, to track ${condition}?`,
+      `Are dietary adjustments sufficient on their own, or is targeted medication or supplementation recommended?`,
+      `What warning symptoms should prompt an earlier follow-up visit before my next scheduled appointment?`
+    ];
+  }
+
+  _validateCostBreakdown(breakdown, reportType) {
+    if (
+      breakdown &&
+      typeof breakdown === 'object' &&
+      typeof breakdown.consultation === 'string' &&
+      typeof breakdown.confirmatory_tests === 'string' &&
+      typeof breakdown.follow_up_care === 'string'
+    ) {
+      return breakdown;
+    }
+
+    const lower = (reportType || '').toLowerCase();
+    if (lower.includes('diabetes') || lower.includes('glucose')) {
+      return {
+        consultation: 'INR 500 – INR 1,500',
+        confirmatory_tests: 'INR 450 – INR 1,200',
+        follow_up_care: 'INR 400 – INR 1,300'
+      };
+    }
+    if (lower.includes('blood') || lower.includes('cbc')) {
+      return {
+        consultation: 'INR 400 – INR 1,000',
+        confirmatory_tests: 'INR 350 – INR 950',
+        follow_up_care: 'INR 250 – INR 800'
+      };
+    }
+    return {
+      consultation: 'INR 400 – INR 1,200',
+      confirmatory_tests: 'INR 350 – INR 1,000',
+      follow_up_care: 'INR 300 – INR 900'
+    };
   }
 
   _validateGuidance(guidance, conditionLevel, reportType) {

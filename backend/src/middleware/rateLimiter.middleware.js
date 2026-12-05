@@ -12,7 +12,7 @@ export const generalLimiter = rateLimit({
 
 export const analysisLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: process.env.NODE_ENV === 'production' ? 10 : 100,
   message: { 
     error: "Too many analysis requests", 
     message: "You have exceeded the analysis request limit. Please wait 15 minutes before trying again.", 
