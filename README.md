@@ -68,30 +68,68 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 
 ---
 
-## Multi-Agent Pipeline Architecture
+## System Architecture
 
 ```mermaid
-graph LR
-    Client[Next.js Frontend] -->|POST /api/upload or /api/analyze| Controller[Analyze Controller]
-    Controller --> Orch[OrchestratorAgent]
-    Orch --> A1[1. ReportProcessingAgent]
-    A1 --> A2[2. DataPrivacyAgent]
-    A2 --> A3[3. MedicalAnalysisAgent]
-    A3 --> A4[4. RiskAssessmentAgent]
-    A4 --> A5[5. RecommendationAgent]
-    A5 --> A6[6. AuditAgent]
-    A6 --> Client
+graph TD
+    User([User]) --> Frontend[Next.js Frontend]
+    Frontend --> Backend[Node.js Express Backend]
+    
+    subgraph Processing Layer
+        Backend --> OCR[OCR Engine: Tesseract.js / pdf-parse]
+        Backend --> AI[AI Engine: Google Gemini]
+        OCR --> AI
+    end
+    
+    subgraph Data Layer
+        Backend --> DB[(PostgreSQL/SQLite Database)]
+        Backend --> Storage[Local/Cloud Storage]
+    end
+    
+    AI --> Results[Clinical Insights & Metrics]
+    Results --> Backend
+    Backend --> Frontend
 ```
 
-| Agent | File | Responsibility |
+## Multi-Agent Architecture
+
+Midiscanai uses a Multi-Agent AI system where specialized agents handle
+distinct responsibilities. All agents are coordinated by the Orchestrator.
+
+### Total Agent Count: 7
+
+### Agent Roster
+
+| Agent Name | File | Responsibility |
 |---|---|---|
-| `OrchestratorAgent` | `backend/src/agents/orchestrator.agent.js` | Coordinates the pipeline, records per-agent `durationMs` traces, and compiles the structured payload. |
-| `ReportProcessingAgent` | `backend/src/agents/reportProcessing.agent.js` | Extracts text (PDF, OCR, TXT), detects report type, and rejects non-medical documents. |
-| `DataPrivacyAgent` | `backend/src/agents/dataPrivacy.agent.js` | Scrubs patient identifiers locally prior to Gemini API inference. |
-| `MedicalAnalysisAgent` | `backend/src/agents/medicalAnalysis.agent.js` | Calls Google Gemini 2.5 Flash to extract biomarkers, explanations, reasoning, and doctor questions. |
-| `RiskAssessmentAgent` | `backend/src/agents/riskAssessment.agent.js` | Validates and normalizes `risk_score` (`0–100`) and `condition_level` (`Low` / `Medium` / `High`). |
-| `RecommendationAgent` | `backend/src/agents/recommendation.agent.js` | Validates next-step guidance, consultation questions, and itemized INR cost estimates. |
-| `AuditAgent` | `backend/src/agents/audit.agent.js` | Persists non-blocking audit logs to SQLite via Prisma. |
+| OrchestratorAgent | `backend/src/agents/orchestrator.agent.js` | Central coordinator for the entire AI analysis pipeline, delegating tasks in sequence and collecting results. |
+| ReportProcessingAgent | `backend/src/agents/reportProcessing.agent.js` | Handles file reading, text extraction, report type detection, and basic document validation. |
+| DataPrivacyAgent | `backend/src/agents/dataPrivacy.agent.js` | HIPAA-compliant PII scrubbing before any medical text is sent to an external AI API. |
+| MedicalAnalysisAgent | `backend/src/agents/medicalAnalysis.agent.js` | Calls the Google Gemini API with the scrubbed medical text and returns the raw structured analysis. |
+| RiskAssessmentAgent | `backend/src/agents/riskAssessment.agent.js` | Validates, corrects, and enhances risk scores and ensures condition levels are consistent. |
+| RecommendationAgent | `backend/src/agents/recommendation.agent.js` | Reviews medical analysis and risk results, generating/validating specific guidance and cost. |
+| AuditAgent | `backend/src/agents/audit.agent.js` | Records a detailed non-blocking audit trail for every analysis request to the database. |
+
+### Agent Communication Flow
+
+```
+Controller → OrchestratorAgent → ReportProcessingAgent
+                             → DataPrivacyAgent
+                             → MedicalAnalysisAgent
+                             → RiskAssessmentAgent
+                             → RecommendationAgent
+                             → AuditAgent
+                            ← Collects all results
+Controller ← Final structured result
+```
+
+### Architecture Overview
+
+The Multi-Agent design ensures separation of concerns — each agent has
+one job, making the system easier to debug, test, and extend. The
+Orchestrator coordinates all agents and is the only entry point from
+the Express controller. No agent calls another agent directly except
+through the Orchestrator's context object.
 
 ---
 
