@@ -4,38 +4,46 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { v4 as uuidv4 } from 'uuid';
 import { runAnalysis } from '../agents/orchestrator.agent.js';
 import { ReportService, AnalysisService } from '../services/database.service.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const SAMPLE_DEFINITIONS = [
   {
     id: 'blood-cbc',
     label: 'Blood Panel (CBC)',
     filename: 'test1_blood_report.txt',
-    description: 'Complete blood count & iron studies with low hemoglobin and ferritin'
+    description: 'Complete blood count & iron studies with low hemoglobin and ferritin',
+    fallbackContent: `APOLLO DIAGNOSTICS — LABORATORY REPORT\nComplete Blood Count (CBC)\nHemoglobin (Hb): 8.4 g/dL [Normal: 13.0 - 17.0] LOW\nRBC Count: 3.21 million/uL [Normal: 4.5 - 5.5] LOW\nMCV: 81.6 fL [Normal: 80.0 - 100.0]\nSerum Iron: 42 ug/dL [Normal: 60 - 170] LOW\nTIBC: 498 ug/dL [Normal: 250 - 370] HIGH\nSerum Ferritin: 6.2 ng/mL [Normal: 12 - 300] LOW`
   },
   {
     id: 'diabetes-hba1c',
     label: 'Diabetes / HbA1c Profile',
     filename: 'test2_diabetes_report.txt',
-    description: 'Glycemic, lipid & kidney screening panel with elevated HbA1c'
+    description: 'Glycemic, lipid & kidney screening panel with elevated HbA1c',
+    fallbackContent: `CITY HEALTH DIAGNOSTIC CENTRE — PATHOLOGY REPORT\nBlood Glucose & Diabetes Panel\nFasting Blood Glucose: 148 mg/dL [Normal: 70 - 99] HIGH\nPost-Prandial Glucose: 287 mg/dL [Normal: Below 140] HIGH\nHbA1c: 9.2 % [Normal: Below 5.7] HIGH\nLDL Cholesterol: 148 mg/dL [Normal: Below 100] HIGH\nTriglycerides: 312 mg/dL [Normal: Below 150] HIGH`
   },
   {
     id: 'non-medical-check',
     label: 'Non-Medical Document Check',
     filename: 'test3_fake_nonmedical.txt',
-    description: 'Validation check showing rejection of non-clinical documents'
+    description: 'Validation check showing rejection of non-clinical documents',
+    fallbackContent: `GOLDEN PAWS PET SHOP — ANIMAL INVENTORY RECORD\nShop Name: Golden Paws Pet Paradise\nGolden Retriever: 8 weeks, Price INR 45,000\nPremium Dry Dog Food Royal Canin: 50 bags, INR 800`
   }
 ];
 
 export async function getSamples(req, res) {
   try {
-    const testCasesDir = path.resolve(process.cwd(), 'test-cases');
-    const samples = SAMPLE_DEFINITIONS.map((sample) => {
+    const testCasesDir = path.resolve(__dirname, '../../test-cases');
+    const samples = SAMPLE_DEFINITIONS.map(({ fallbackContent, ...sample }) => {
       const fullPath = path.join(testCasesDir, sample.filename);
-      const content = fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8') : '';
+      const content = fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8') : fallbackContent;
       return {
         ...sample,
         sizeKb: parseFloat((Buffer.byteLength(content, 'utf8') / 1024).toFixed(2)),
@@ -49,12 +57,14 @@ export async function getSamples(req, res) {
 }
 
 export async function analyzeReport(req, res, next) {
+  let ephemeralFilePath = null;
   try {
     let activeFileId = req.body?.fileId;
     let uploadRecord = null;
 
     if (req.file) {
       activeFileId = uuidv4();
+      ephemeralFilePath = req.file.path;
       const fileSizeKb = parseFloat((req.file.size / 1024).toFixed(2));
       uploadRecord = await ReportService.createReport({
         fileId: activeFileId,
@@ -66,7 +76,7 @@ export async function analyzeReport(req, res, next) {
       });
     } else if (typeof req.body?.text === 'string' && req.body.text.trim().length > 0) {
       activeFileId = uuidv4();
-      const dir = process.env.UPLOAD_DIR || './uploads';
+      const dir = path.join(os.tmpdir(), 'mediscan-uploads');
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
@@ -75,6 +85,7 @@ export async function analyzeReport(req, res, next) {
         : `pasted-report-${activeFileId.slice(0, 8)}.txt`;
       const tempPath = path.join(dir, `${activeFileId}.txt`);
       fs.writeFileSync(tempPath, req.body.text, 'utf8');
+      ephemeralFilePath = tempPath;
       const fileSizeKb = parseFloat((Buffer.byteLength(req.body.text, 'utf8') / 1024).toFixed(2));
       uploadRecord = await ReportService.createReport({
         fileId: activeFileId,
@@ -177,6 +188,10 @@ export async function analyzeReport(req, res, next) {
       message: 'An unexpected error occurred. Please try again.',
       code: 'INTERNAL_ERROR'
     });
+  } finally {
+    if (ephemeralFilePath && fs.existsSync(ephemeralFilePath)) {
+      try { fs.unlinkSync(ephemeralFilePath); } catch {}
+    }
   }
 }
 

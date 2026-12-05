@@ -2,11 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  analyzeFile,
   analyzeRawText,
-  analyzeReport,
   fetchSampleReports,
   MediscanApiError,
-  uploadReport,
   type AgentTraceStep,
   type AnalysisResponse,
   type SampleReport,
@@ -217,10 +216,7 @@ export default function HomePage() {
 
   const handleRunAnalysis = async () => {
     if (inputMode === 'file' && selectedFile) {
-      await executePipeline(async () => {
-        const uploaded = await uploadReport(selectedFile);
-        return analyzeReport(uploaded.fileId);
-      });
+      await executePipeline(() => analyzeFile(selectedFile));
     } else if (inputMode === 'text' && pastedText.trim().length >= 20) {
       await executePipeline(() => analyzeRawText(pastedText, 'pasted-clinical-report.txt'));
     }
@@ -233,10 +229,7 @@ export default function HomePage() {
     setActiveSampleId(sample.id);
     scrollToSection('workbench');
 
-    await executePipeline(async () => {
-      const uploaded = await uploadReport(file);
-      return analyzeReport(uploaded.fileId);
-    });
+    await executePipeline(() => analyzeFile(file));
   };
 
   const handleHeroSample = async () => {

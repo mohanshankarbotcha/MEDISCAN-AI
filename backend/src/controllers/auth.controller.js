@@ -8,7 +8,14 @@ import { TokenService } from '../services/token.service.js';
 import { EmailService } from '../services/email.service.js';
 import { asyncWrapper, AppError } from '../utils/errorHandler.js';
 
+function requireDatabase() {
+  if (!prisma.user) {
+    throw new AppError('Authentication database is not configured in this environment.', 503);
+  }
+}
+
 export const signup = asyncWrapper(async (req, res, next) => {
+  requireDatabase();
   const { email, password, fullName } = req.body;
 
   if (!email || !password || !fullName) {
@@ -52,6 +59,7 @@ export const signup = asyncWrapper(async (req, res, next) => {
 });
 
 export const login = asyncWrapper(async (req, res, next) => {
+  requireDatabase();
   const { email, password } = req.body;
 
   const user = await prisma.user.findUnique({ where: { email } });
@@ -92,6 +100,7 @@ export const verifyEmail = asyncWrapper(async (req, res, next) => {
 });
 
 export const forgotPassword = asyncWrapper(async (req, res, next) => {
+  requireDatabase();
   const { email } = req.body;
   // Silently return 200 even if not found
   const user = await prisma.user.findUnique({ where: { email } });

@@ -4,23 +4,28 @@
 
 import express from 'express';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import * as uploadController from '../controllers/upload.controller.js';
 
 const router = express.Router();
 
+const getUploadDir = () => {
+  const dir = path.join(os.tmpdir(), 'mediscan-uploads');
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+};
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = process.env.UPLOAD_DIR || './uploads';
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    cb(null, dir);
+    cb(null, getUploadDir());
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(file.originalname) || '.bin';
     cb(null, `${uuidv4()}${ext}`);
   }
 });

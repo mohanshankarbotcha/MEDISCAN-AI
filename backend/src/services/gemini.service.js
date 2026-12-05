@@ -15,9 +15,13 @@
 
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
 
-// Initialize the Google Generative AI client
-// Reads GOOGLE_API_KEY from process.env automatically
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
+function getGeminiApiKey() {
+  return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+}
+
+function getGenAIClient() {
+  return new GoogleGenerativeAI(getGeminiApiKey());
+}
 
 // Model name from environment variable with fallback
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -59,7 +63,7 @@ export async function callGemini(systemPrompt, userPrompt, options = {}) {
   const maxOutputTokens = options.maxOutputTokens || 2048;
   const temperature = options.temperature || 0.1;
 
-  const model = genAI.getGenerativeModel({
+  const model = getGenAIClient().getGenerativeModel({
     model: MODEL_NAME,
     systemInstruction: systemPrompt,
     safetySettings: SAFETY_SETTINGS,
@@ -187,11 +191,12 @@ export function getModelName() {
  * @returns {boolean}
  */
 export function validateApiKey() {
-  if (!process.env.GOOGLE_API_KEY || process.env.GOOGLE_API_KEY === 'your_google_gemini_api_key_here') {
-    console.error('[GeminiService] ✗ GOOGLE_API_KEY is not configured in .env file');
+  const key = getGeminiApiKey();
+  if (!key || key === 'your_google_gemini_api_key_here' || key === 'your_google_api_key_from_aistudio') {
+    console.error('[GeminiService] ✗ GEMINI_API_KEY / GOOGLE_API_KEY is not configured');
     console.error('[GeminiService] Get your API key from: https://aistudio.google.com/apikey');
     return false;
   }
-  console.log(`[GeminiService] ✓ GOOGLE_API_KEY is configured — model: ${MODEL_NAME}`);
+  console.log(`[GeminiService] ✓ Gemini API key is configured — model: ${MODEL_NAME}`);
   return true;
 }

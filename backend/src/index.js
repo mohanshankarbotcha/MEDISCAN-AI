@@ -1,6 +1,6 @@
 /**
  * index.js — Midiscanai Backend Entry Point
- * Pure Node.js + Express. No Python. No Flask. No FastAPI. No Django.
+ * Pure Node.js + Express. Serverless-compatible for Vercel Express runtime.
  */
 
 import 'dotenv/config';
@@ -9,6 +9,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import uploadRoutes from './routes/upload.routes.js';
 import analyzeRoutes from './routes/analyze.routes.js';
 import authRoutes from './routes/auth.routes.js';
@@ -17,19 +20,24 @@ import { validateApiKey } from './services/gemini.service.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Ensure uploads directory exists at startup
-fs.mkdirSync('./uploads', { recursive: true });
+// Ensure writable temporary upload directory exists under os.tmpdir() (/tmp in serverless)
+const TMP_UPLOAD_DIR = path.join(os.tmpdir(), 'mediscan-uploads');
+try {
+  fs.mkdirSync(TMP_UPLOAD_DIR, { recursive: true });
+} catch (err) {
+  console.warn('[Startup] Could not pre-create tmp upload dir:', err.message);
+}
 
-// Security headers — replaces Python middleware equivalents
+// Security headers
 app.use(helmet());
 
-// CORS — allow all origins for cross-domain communication between Render apps
+// CORS — supports same-origin Vercel rewrites and local/cross-origin requests
 app.use(cors({
-  origin: "*",
+  origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 }));
 
-// Root route for deployment verification
+// Root route for direct deployment verification
 app.get('/', (req, res) => {
   res.send('✅ Midiscanai API is online and running on Node.js');
 });
@@ -41,9 +49,9 @@ app.use(morgan('combined'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Routes
-app.use('/api/auth',    authRoutes);
-app.use('/api/upload',  uploadRoutes);
+// All API routes mounted under /api/*
+app.use('/api/auth', authRoutes);
+app.use('/api/upload', uploadRoutes);
 app.use('/api/analyze', analyzeRoutes);
 app.use('/api/results', analyzeRoutes);
 
@@ -54,6 +62,7 @@ app.get('/api/health', (req, res) => {
     service: 'Midiscanai API',
     runtime: 'Node.js',
     version: process.version,
+    serverless: Boolean(process.env.VERCEL),
     uptime: process.uptime()
   });
 });
@@ -67,19 +76,29 @@ app.use((err, req, res, next) => {
   });
 });
 
-console.log('');
-console.log('╔════════════════════════════════════════╗');
-console.log('║     MIDISCANAI AI PROVIDER CHECK       ║');
-console.log('╠════════════════════════════════════════╣');
-console.log('║  Provider : Google Gemini API          ║');
-console.log(`║  Model    : ${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}              ║`);
-const keyValid = validateApiKey();
-console.log(`║  API Key  : ${keyValid ? '✓ Configured' : '✗ MISSING — Add to .env'}    ║`);
-console.log('╚════════════════════════════════════════╝');
-console.log('');
+const __filename = fileURLToPath(import.meta.url);
+const isDirectRun =
+  !process.env.VERCEL &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === __filename;
 
-app.listen(PORT, () => {
-  console.log(`✅ Midiscanai API running on port ${PORT}`);
-  console.log(`✅ Runtime: Node.js ${process.version}`);
-  console.log(`✅ No Python required`);
-});
+if (isDirectRun) {
+  console.log('');
+  console.log('╔════════════════════════════════════════╗');
+  console.log('║     MIDISCANAI AI PROVIDER CHECK       ║');
+  console.log('╠════════════════════════════════════════╣');
+  console.log('║  Provider : Google Gemini API          ║');
+  console.log(`║  Model    : ${process.env.GEMINI_MODEL || 'gemini-2.5-flash'}              ║`);
+  const keyValid = validateApiKey();
+  console.log(`║  API Key  : ${keyValid ? '✓ Configured' : '✗ MISSING — Add to .env'}    ║`);
+  console.log('╚════════════════════════════════════════╝');
+  console.log('');
+
+  app.listen(PORT, () => {
+    console.log(`✅ Midiscanai API running on port ${PORT}`);
+    console.log(`✅ Runtime: Node.js ${process.version}`);
+    console.log(`✅ Upload tmp dir: ${TMP_UPLOAD_DIR}`);
+  });
+}
+
+export default app;

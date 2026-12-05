@@ -18,7 +18,8 @@ export class TokenService {
       type: 'access'
     };
     
-    return jwt.sign(payload, process.env.SECRET_KEY, {
+    const secret = process.env.JWT_SECRET || process.env.SECRET_KEY;
+    return jwt.sign(payload, secret, {
       expiresIn: process.env.JWT_EXPIRES_IN || '24h',
       algorithm: 'HS256'
     });
@@ -33,7 +34,8 @@ export class TokenService {
       type: 'refresh'
     };
     
-    return jwt.sign(payload, process.env.SECRET_KEY, {
+    const secret = process.env.JWT_SECRET || process.env.SECRET_KEY;
+    return jwt.sign(payload, secret, {
       expiresIn: '7d'
     });
   }
@@ -43,7 +45,8 @@ export class TokenService {
    */
   static verifyToken(token) {
     try {
-      return jwt.verify(token, process.env.SECRET_KEY);
+      const secret = process.env.JWT_SECRET || process.env.SECRET_KEY;
+      return jwt.verify(token, secret);
     } catch (err) {
       if (err.name === 'TokenExpiredError') {
         throw new AppError('Token has expired — please log in again', 401);

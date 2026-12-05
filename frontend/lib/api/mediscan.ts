@@ -94,9 +94,21 @@ export class MediscanApiError extends Error {
   }
 }
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
-).replace(/\/$/, '');
+export const getApiBaseUrl = (): string => {
+  // Server-side runtime calls (SSR / Server Actions) can use Vercel Service Binding
+  if (typeof window === 'undefined' && process.env.BACKEND_URL) {
+    return process.env.BACKEND_URL.replace(/\/+$/, '').replace(/\/api$/, '');
+  }
+  // Browser calls route through Vercel's /api/* rewrite on the same domain
+  return (process.env.NEXT_PUBLIC_API_URL || '')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+};
+
+function apiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${getApiBaseUrl()}${normalizedPath}`;
+}
 
 async function fetchWithTimeout(
   url: string,
@@ -116,7 +128,7 @@ async function fetchWithTimeout(
       );
     }
     throw new MediscanApiError(
-      `Unable to reach the MediScan AI backend at ${API_BASE_URL}. Confirm the local server is running on port 5000.`,
+      'Unable to reach the MediScan AI backend service. Please verify the API is running and try again.',
       'NETWORK_ERROR',
       0
     );
@@ -129,7 +141,7 @@ export async function uploadReport(file: File): Promise<UploadResult> {
   const formData = new FormData();
   formData.append('file', file);
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/api/upload`,
+    apiUrl('/api/upload'),
     { method: 'POST', body: formData },
     25000
   );
@@ -144,9 +156,29 @@ export async function uploadReport(file: File): Promise<UploadResult> {
   return data as UploadResult;
 }
 
+export async function analyzeFile(file: File): Promise<AnalysisResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await fetchWithTimeout(
+    apiUrl('/api/analyze'),
+    { method: 'POST', body: formData },
+    90000
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new MediscanApiError(
+      data.message || data.error || 'Analysis failed.',
+      data.code || (response.status === 422 ? 'INVALID_MEDICAL_CONTENT' : 'ANALYSIS_FAILED'),
+      response.status,
+      data.isMedicalReport
+    );
+  }
+  return data as AnalysisResponse;
+}
+
 export async function analyzeReport(fileId: string): Promise<AnalysisResponse> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/api/analyze`,
+    apiUrl('/api/analyze'),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -171,7 +203,7 @@ export async function analyzeRawText(
   filename = 'clinical-report.txt'
 ): Promise<AnalysisResponse> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/api/analyze`,
+    apiUrl('/api/analyze'),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -193,7 +225,7 @@ export async function analyzeRawText(
 
 export async function getResults(fileId: string): Promise<AnalysisResponse> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/api/results/${fileId}`,
+    apiUrl(`/api/results/${fileId}`),
     { method: 'GET' },
     10000
   );
@@ -210,7 +242,7 @@ export async function getResults(fileId: string): Promise<AnalysisResponse> {
 
 export async function fetchSampleReports(): Promise<SampleReport[]> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/api/analyze/samples`,
+    apiUrl('/api/analyze/samples'),
     { method: 'GET' },
     10000
   );
@@ -227,7 +259,7 @@ export async function fetchSampleReports(): Promise<SampleReport[]> {
 
 export async function deleteUploadedFile(fileId: string): Promise<void> {
   await fetchWithTimeout(
-    `${API_BASE_URL}/api/upload/${fileId}`,
+    apiUrl(`/api/upload/${fileId}`),
     { method: 'DELETE' },
     10000
   );

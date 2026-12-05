@@ -8,7 +8,13 @@
 import { createWorker } from 'tesseract.js';
 import sharp from 'sharp';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const BUNDLED_LANG_DIR = path.resolve(__dirname, '../../');
 
 const MEDICAL_KEYWORDS = [
   'hemoglobin','hematocrit','wbc','rbc','platelets','glucose','creatinine',
@@ -34,7 +40,8 @@ const MEDICAL_KEYWORDS = [
  * @returns {Promise<string>} preprocessed file path
  */
 export async function preprocessImage(filePath) {
-  const outputPath = filePath.replace(/\.[^.]+$/, '_prep.png');
+  const baseName = path.basename(filePath, path.extname(filePath));
+  const outputPath = path.join(os.tmpdir(), `${baseName}_prep_${Date.now()}.png`);
   try {
     await sharp(filePath)
       .greyscale()
@@ -112,7 +119,13 @@ export async function extractTextFromImage(filePath) {
   let worker = null;
   try {
     prepPath = await preprocessImage(filePath);
-    worker = await createWorker('eng');
+    const hasBundledTrainedData = fs.existsSync(path.join(BUNDLED_LANG_DIR, 'eng.traineddata'));
+    const workerOptions = {
+      cachePath: os.tmpdir(),
+      cacheMethod: 'none',
+      ...(hasBundledTrainedData ? { langPath: BUNDLED_LANG_DIR, gzip: false } : {})
+    };
+    worker = await createWorker('eng', 1, workerOptions);
     await worker.setParameters({
       tessedit_pageseg_mode: '6',
       tessjs_create_pdf: '0',
