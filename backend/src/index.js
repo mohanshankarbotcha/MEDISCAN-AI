@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import uploadRoutes from './routes/upload.routes.js';
 import analyzeRoutes from './routes/analyze.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import chatRoutes from './routes/chat.routes.js';
 import { validateApiKey } from './services/gemini.service.js';
 
 const app = express();
@@ -54,6 +55,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/analyze', analyzeRoutes);
 app.use('/api/results', analyzeRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

@@ -137,22 +137,33 @@ export function AgentTraceWaterfall({
                             ? 'animate-pulse bg-[#d97706]'
                             : step.status === 'failed'
                             ? 'bg-[#dc2626]'
+                            : step.status === 'skipped'
+                            ? 'border border-hairline-strong bg-transparent'
                             : 'bg-hairline-strong'
                         }`}
                       />
-                      <span className="truncate font-mono text-[12px] font-medium text-ink">
+                      <span
+                        className={`truncate font-mono text-[12px] font-medium ${
+                          step.status === 'skipped' ? 'text-muted' : 'text-ink'
+                        }`}
+                      >
                         {step.name}
                       </span>
                     </div>
                     <p className="mt-0.5 truncate pl-3.5 text-[12px] text-muted">
-                      {step.status === 'completed' && step.detail ? step.detail : step.role}
+                      {(step.status === 'completed' ||
+                        step.status === 'failed' ||
+                        step.status === 'skipped') &&
+                      step.detail
+                        ? step.detail
+                        : step.role}
                     </p>
                   </div>
 
                   {/* Horizontal Gantt Bar */}
-                  <div className="col-span-5">
+                  <div className="col-span-4">
                     <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-hairline-soft">
-                      {step.status !== 'queued' && (
+                      {step.status !== 'queued' && step.status !== 'skipped' && (
                         <div
                           className={`absolute top-0 h-full rounded-full transition-all duration-500 ${
                             step.status === 'completed'
@@ -171,13 +182,17 @@ export function AgentTraceWaterfall({
                   </div>
 
                   {/* Status / Latency */}
-                  <div className="col-span-2 text-right font-mono text-[12px] tabular-nums">
+                  <div className="col-span-3 text-right font-mono text-[12px] tabular-nums">
                     {step.status === 'completed' ? (
                       <span className="text-body-strong">{step.durationMs} ms</span>
                     ) : step.status === 'running' ? (
                       <span className="text-muted">running</span>
                     ) : step.status === 'failed' ? (
                       <span className="text-[#dc2626]">halted</span>
+                    ) : step.status === 'skipped' ? (
+                      <span className="inline-flex items-center rounded-full border border-hairline bg-canvas-soft px-2 py-0.5 text-[11px] text-muted whitespace-nowrap">
+                        Skipped · 0ms
+                      </span>
                     ) : (
                       <span className="text-muted-soft">queued</span>
                     )}

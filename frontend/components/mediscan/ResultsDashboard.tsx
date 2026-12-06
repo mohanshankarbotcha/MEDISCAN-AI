@@ -2,18 +2,37 @@
 
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Info } from 'lucide-react';
-import type { AnalysisResponse } from '@/lib/api/mediscan';
+import type { AnalysisResponse, ChatMessage } from '@/lib/api/mediscan';
 import { parseBiomarkers } from '@/lib/biomarkers';
 import { BiomarkerRangeBar } from './BiomarkerRangeBar';
 import { StructuredDataViewer } from './StructuredDataViewer';
+import { ReportGeminiChat } from './ReportGeminiChat';
 
 interface ResultsDashboardProps {
   result: AnalysisResponse;
+  chatMessages: ChatMessage[];
+  chatInput: string;
+  isChatStreaming: boolean;
+  chatError: string | null;
+  onChatInputChange: (val: string) => void;
+  onSendChatMessage: (text?: string) => void;
+  onStopChatStreaming: () => void;
+  onClearChat: () => void;
 }
 
 type BiomarkerFilter = 'all' | 'flagged' | 'normal';
 
-export function ResultsDashboard({ result }: ResultsDashboardProps) {
+export function ResultsDashboard({
+  result,
+  chatMessages,
+  chatInput,
+  isChatStreaming,
+  chatError,
+  onChatInputChange,
+  onSendChatMessage,
+  onStopChatStreaming,
+  onClearChat,
+}: ResultsDashboardProps) {
   const [filter, setFilter] = useState<BiomarkerFilter>('all');
   const [copiedQuestions, setCopiedQuestions] = useState(false);
 
@@ -273,10 +292,24 @@ export function ResultsDashboard({ result }: ResultsDashboardProps) {
           </div>
         </div>
 
-        {/* 4. Structured Output / JSON Inspector */}
+        {/* 4. Interactive Gemini Report Assistant (Inline) */}
+        <ReportGeminiChat
+          result={result}
+          messages={chatMessages}
+          input={chatInput}
+          isStreaming={isChatStreaming}
+          error={chatError}
+          onInputChange={onChatInputChange}
+          onSendMessage={onSendChatMessage}
+          onStopStreaming={onStopChatStreaming}
+          onClearChat={onClearChat}
+          mode="inline"
+        />
+
+        {/* 5. Structured Output / JSON Inspector */}
         <StructuredDataViewer result={result} />
 
-        {/* 5. Mandatory Medical Disclaimer Banner */}
+        {/* 6. Mandatory Medical Disclaimer Banner */}
         <div className="mt-10 flex items-start gap-3 rounded-xl border border-hairline bg-surface-strong px-5 py-4">
           <Info size={18} className="mt-0.5 shrink-0 text-body-strong" />
           <p className="body-sm text-body-strong">

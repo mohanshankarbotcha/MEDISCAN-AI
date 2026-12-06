@@ -1,24 +1,9 @@
 /**
  * ORCHESTRATOR AGENT — Midiscanai Multi-Agent System
- * 
+ *
  * Responsibility: Central coordinator for the entire AI analysis pipeline.
- * Receives the analysis request from the controller, delegates tasks to
- * specialized agents in the correct sequence, collects results, and
- * returns the final structured output. All agents report back to this
- * orchestrator. No other agent calls another agent directly — all
- * communication routes through the orchestrator.
- *
- * Agent Communication Flow:
- * Controller → OrchestratorAgent → ReportProcessingAgent
- *                                → DataPrivacyAgent
- *                                → MedicalAnalysisAgent
- *                                → RiskAssessmentAgent
- *                                → RecommendationAgent
- *                                → AuditAgent
- *                               ← Collects all results
- * Controller ← Final structured result
- *
- * Built by BMS
+ * Enforces the ReportProcessingAgent gatekeeper before invoking any
+ * downstream clinical, risk, recommendation, or audit agents.
  */
 
 import { ReportProcessingAgent } from './reportProcessing.agent.js';
@@ -73,19 +58,92 @@ export class OrchestratorAgent {
     });
 
     try {
-      // STEP 1: Extract text from the uploaded file
+      // STEP 1: Extract text & enforce mandatory medical document gatekeeper
       this._log(context, 'Delegating to ReportProcessingAgent');
       const s1Start = Date.now();
       const processingResult = await this.reportProcessingAgent.process(filePath, fileType);
+      const s1Duration = Math.max(1, Date.now() - s1Start);
+
+      if (!processingResult.isValidMedicalReport) {
+        const category = processingResult.detectedDocumentCategory || 'Non-Medical Document';
+        const reason = processingResult.rejectionReason || 'Document failed clinical gatekeeper validation.';
+        context.agentTraces.push(
+          {
+            id: 'report_processing',
+            name: 'ReportProcessingAgent',
+            role: 'PDF/Tesseract OCR & clinical gate',
+            status: 'failed',
+            startOffsetMs: s1Start - startTime,
+            durationMs: s1Duration,
+            detail: `Rejected: ${category}`
+          },
+          {
+            id: 'data_privacy',
+            name: 'DataPrivacyAgent',
+            role: 'PII scrubbing: name, phone, ID redaction',
+            status: 'skipped',
+            startOffsetMs: 0,
+            durationMs: 0,
+            detail: 'Skipped after gatekeeper rejection'
+          },
+          {
+            id: 'medical_analysis',
+            name: 'MedicalAnalysisAgent',
+            role: 'Biomarker & unit parsing',
+            status: 'skipped',
+            startOffsetMs: 0,
+            durationMs: 0,
+            detail: 'Skipped (non-medical document)'
+          },
+          {
+            id: 'risk_assessment',
+            name: 'RiskAssessmentAgent',
+            role: 'Reference range deviation scoring',
+            status: 'skipped',
+            startOffsetMs: 0,
+            durationMs: 0,
+            detail: 'Skipped (non-medical document)'
+          },
+          {
+            id: 'recommendation',
+            name: 'RecommendationAgent',
+            role: 'Next-step & specialist guidance',
+            status: 'skipped',
+            startOffsetMs: 0,
+            durationMs: 0,
+            detail: 'Skipped (non-medical document)'
+          },
+          {
+            id: 'audit',
+            name: 'AuditAgent',
+            role: 'Traceability & disclaimer verification',
+            status: 'skipped',
+            startOffsetMs: 0,
+            durationMs: 0,
+            detail: 'Skipped (non-medical document)'
+          }
+        );
+        this._log(context, `Gatekeeper rejected upload (${processingResult.validationStage}): ${category}`);
+
+        const err = new Error(`MEDICAL_VALIDATION_FAILED: ${reason}`);
+        err.code = 'INVALID_MEDICAL_CONTENT';
+        err.isValidMedicalReport = false;
+        err.detectedDocumentCategory = category;
+        err.confidence = typeof processingResult.confidence === 'number' ? processingResult.confidence : 0.95;
+        err.rejectionReason = reason;
+        err.agentTraces = context.agentTraces;
+        throw err;
+      }
+
       context.extractedText = processingResult.extractedText;
       context.reportType = processingResult.reportType;
       context.agentTraces.push({
         id: 'report_processing',
         name: 'ReportProcessingAgent',
-        role: 'PDF/Tesseract OCR extraction',
+        role: 'PDF/Tesseract OCR & clinical gate',
         status: 'completed',
         startOffsetMs: s1Start - startTime,
-        durationMs: Math.max(1, Date.now() - s1Start),
+        durationMs: s1Duration,
         detail: `${context.extractedText.length} chars · ${context.reportType}`
       });
       this._log(context, `ReportProcessingAgent complete — ${context.extractedText.length} chars, type: ${context.reportType}`);
@@ -223,6 +281,7 @@ export class OrchestratorAgent {
 
   _compileFinalResult(context) {
     return {
+      isValidMedicalReport:  true,
       fileId:                context.fileId,
       detected_condition:    context.rawAnalysis.detected_condition,
       risk_score:            context.riskResult.risk_score,
@@ -235,6 +294,7 @@ export class OrchestratorAgent {
       extracted_metrics:     context.rawAnalysis.extracted_metrics,
       detection_reasoning:   context.rawAnalysis.detection_reasoning,
       report_type:           context.reportType,
+      scrubbed_text_snippet: (context.scrubbedText || '').slice(0, 3500),
       ai_model_used:         getModelName(),
       processing_time_ms:    Date.now() - context.startTime,
       pii_redacted_count:    context.scrubReport?.totalRedactions || 0,

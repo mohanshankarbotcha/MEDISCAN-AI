@@ -1,6 +1,8 @@
 /**
  * analyze.controller.js
- * Handles analysis requests. No Python. Pure Node.js.
+ * Handles analysis requests. Pure Node.js.
+ * Enforces strict gatekeeper 422 rejection payloads with zero fake medical fields,
+ * zero Prisma persistence on rejected uploads, and guaranteed temp file cleanup.
  */
 
 import fs from 'node:fs';
@@ -56,24 +58,29 @@ export async function getSamples(req, res) {
   }
 }
 
-export async function analyzeReport(req, res, next) {
+export async function analyzeReport(req, res) {
   let ephemeralFilePath = null;
   try {
     let activeFileId = req.body?.fileId;
     let uploadRecord = null;
+    let pendingReportData = null;
+    let targetFilePath = null;
+    let targetFileType = null;
 
     if (req.file) {
       activeFileId = uuidv4();
       ephemeralFilePath = req.file.path;
+      targetFilePath = req.file.path;
+      targetFileType = req.file.mimetype;
       const fileSizeKb = parseFloat((req.file.size / 1024).toFixed(2));
-      uploadRecord = await ReportService.createReport({
+      pendingReportData = {
         fileId: activeFileId,
         originalFilename: req.file.originalname,
         filePath: req.file.path,
         fileType: req.file.mimetype,
         fileSizeKb,
         uploadedAt: new Date()
-      });
+      };
     } else if (typeof req.body?.text === 'string' && req.body.text.trim().length > 0) {
       activeFileId = uuidv4();
       const dir = path.join(os.tmpdir(), 'mediscan-uploads');
@@ -86,15 +93,17 @@ export async function analyzeReport(req, res, next) {
       const tempPath = path.join(dir, `${activeFileId}.txt`);
       fs.writeFileSync(tempPath, req.body.text, 'utf8');
       ephemeralFilePath = tempPath;
+      targetFilePath = tempPath;
+      targetFileType = 'text/plain';
       const fileSizeKb = parseFloat((Buffer.byteLength(req.body.text, 'utf8') / 1024).toFixed(2));
-      uploadRecord = await ReportService.createReport({
+      pendingReportData = {
         fileId: activeFileId,
         originalFilename: filename,
         filePath: tempPath,
         fileType: 'text/plain',
         fileSizeKb,
         uploadedAt: new Date()
-      });
+      };
     } else {
       if (!activeFileId || typeof activeFileId !== 'string') {
         return res.status(400).json({ error: 'Missing fileId', message: 'Please provide a valid fileId, file upload, or report text.' });
@@ -108,36 +117,58 @@ export async function analyzeReport(req, res, next) {
       if (!fs.existsSync(uploadRecord.filePath)) {
         return res.status(404).json({ error: 'File missing', message: 'The uploaded file is no longer on the server. Please upload again.' });
       }
+
+      targetFilePath = uploadRecord.filePath;
+      targetFileType = uploadRecord.fileType;
     }
 
-    const result = await runAnalysis(uploadRecord.filePath, uploadRecord.fileType, activeFileId);
+    const result = await runAnalysis(targetFilePath, targetFileType, activeFileId);
 
-    await AnalysisService.saveAnalysisResult({
-      fileId: activeFileId,
-      reportId: uploadRecord.id,
-      detected_condition: result.detected_condition,
-      risk_score: result.risk_score,
-      condition_level: result.condition_level,
-      clinical_explanation: result.clinical_explanation,
-      recommended_guidance: result.recommended_guidance,
-      estimated_cost: result.estimated_cost,
-      extracted_metrics: JSON.stringify(result.extracted_metrics),
-      detection_reasoning: result.detection_reasoning,
-      ai_model_used: result.ai_model_used || process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-      processing_time_ms: result.processing_time_ms
+    // Only persist validated medical reports to Prisma (never rejected 422 uploads)
+    if (pendingReportData) {
+      uploadRecord = await ReportService.createReport(pendingReportData);
+    }
+
+    if (uploadRecord?.id) {
+      await AnalysisService.saveAnalysisResult({
+        fileId: activeFileId,
+        reportId: uploadRecord.id,
+        detected_condition: result.detected_condition,
+        risk_score: result.risk_score,
+        condition_level: result.condition_level,
+        clinical_explanation: result.clinical_explanation,
+        recommended_guidance: result.recommended_guidance,
+        estimated_cost: result.estimated_cost,
+        extracted_metrics: JSON.stringify(result.extracted_metrics),
+        detection_reasoning: result.detection_reasoning,
+        ai_model_used: result.ai_model_used || process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+        processing_time_ms: result.processing_time_ms
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      isMedicalReport: true,
+      isValidMedicalReport: true,
+      ...result
     });
-
-    return res.status(200).json({ success: true, isMedicalReport: true, ...result });
 
   } catch (err) {
     const msg = err.message || '';
 
-    if (msg.startsWith('MEDICAL_VALIDATION_FAILED:')) {
+    if (msg.startsWith('MEDICAL_VALIDATION_FAILED:') || err.code === 'INVALID_MEDICAL_CONTENT') {
+      const cleanReason = err.rejectionReason || msg.replace('MEDICAL_VALIDATION_FAILED:', '').trim();
       return res.status(422).json({
+        success: false,
+        isValidMedicalReport: false,
         isMedicalReport: false,
         error: 'Not a medical document',
-        message: msg.replace('MEDICAL_VALIDATION_FAILED:', '').trim(),
-        code: 'INVALID_MEDICAL_CONTENT'
+        code: 'INVALID_MEDICAL_CONTENT',
+        detectedDocumentCategory: err.detectedDocumentCategory || 'Non-Medical Document',
+        confidence: typeof err.confidence === 'number' ? err.confidence : 0.95,
+        message: 'Non-medical document detected. MediScan AI only analyzes authentic medical lab reports, blood panels, prescriptions, and diagnostic summaries.',
+        rejectionReason: cleanReason,
+        agentTraces: Array.isArray(err.agentTraces) ? err.agentTraces : []
       });
     }
     if (msg.startsWith('UNSUPPORTED_TYPE:')) {
@@ -190,7 +221,7 @@ export async function analyzeReport(req, res, next) {
     });
   } finally {
     if (ephemeralFilePath && fs.existsSync(ephemeralFilePath)) {
-      try { fs.unlinkSync(ephemeralFilePath); } catch {}
+      try { fs.unlinkSync(ephemeralFilePath); } catch (_) {}
     }
   }
 }

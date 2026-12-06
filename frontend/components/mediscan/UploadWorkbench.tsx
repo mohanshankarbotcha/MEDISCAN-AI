@@ -1,9 +1,18 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, FileText, X, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { Upload, FileText, X, AlertCircle, ShieldAlert, Loader2, ArrowRight } from 'lucide-react';
 import type { AgentTraceStep, SampleReport } from '@/lib/api/mediscan';
 import { AgentTraceWaterfall } from './AgentTraceWaterfall';
+
+export interface WorkbenchErrorBanner {
+  title: string;
+  message: string;
+  code?: string;
+  isRejection?: boolean;
+  detectedDocumentCategory?: string;
+  rejectionReason?: string;
+}
 
 interface UploadWorkbenchProps {
   selectedFile: File | null;
@@ -17,17 +26,18 @@ interface UploadWorkbenchProps {
   samples: SampleReport[];
   activeSampleId: string | null;
   isProcessing: boolean;
-  errorBanner: { title: string; message: string; code?: string } | null;
+  errorBanner: WorkbenchErrorBanner | null;
   onClearError: () => void;
   traces: AgentTraceStep[];
   totalDurationMs?: number;
 }
 
-const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.txt'];
+const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt'];
 const ALLOWED_MIME_TYPES = [
   'image/png',
   'image/jpeg',
   'image/jpg',
+  'image/webp',
   'application/pdf',
   'text/plain',
 ];
@@ -81,7 +91,7 @@ export function UploadWorkbench({
     const mimeValid = !file.type || ALLOWED_MIME_TYPES.includes(file.type);
 
     if (!extValid && !mimeValid) {
-      setLocalError('Unsupported format. Upload a PDF, PNG, JPG, or TXT medical report.');
+      setLocalError('Unsupported format. Upload a PDF, PNG, JPG, WEBP, or TXT medical report.');
       return;
     }
 
@@ -104,9 +114,26 @@ export function UploadWorkbench({
     ((inputMode === 'file' && selectedFile !== null) ||
       (inputMode === 'text' && pastedText.trim().length >= 20));
 
-  const displayError =
+  const displayError: WorkbenchErrorBanner | null =
     errorBanner ||
     (localError ? { title: 'Invalid file', message: localError, code: 'CLIENT_VALIDATION' } : null);
+
+  const isRejectionError = Boolean(
+    displayError &&
+      (displayError.isRejection || displayError.code === 'INVALID_MEDICAL_CONTENT')
+  );
+
+  const handleUploadValidReport = () => {
+    setLocalError(null);
+    onClearError();
+    onFileSelect(null);
+    onPastedTextChange('');
+    onInputModeChange('file');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+      fileInputRef.current.click();
+    }
+  };
 
   return (
     <section id="workbench" className="py-16 sm:py-24">
@@ -170,17 +197,18 @@ export function UploadWorkbench({
                   </div>
                 </div>
 
+                {/* Persistent hidden file input so Upload Valid Medical Report works from any mode */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
+                  className="hidden"
+                  onChange={(e) => validateFile(e.target.files?.[0])}
+                />
+
                 {/* Intake Area */}
                 {inputMode === 'file' ? (
                   <div className="mt-5">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.png,.jpg,.jpeg,.txt"
-                      className="hidden"
-                      onChange={(e) => validateFile(e.target.files?.[0])}
-                    />
-
                     {!selectedFile ? (
                       <div
                         role="button"
@@ -211,7 +239,7 @@ export function UploadWorkbench({
                           Drop a medical report here, or browse
                         </p>
                         <p className="caption mt-1 text-muted">
-                          PDF, PNG, JPG, or TXT · Up to 40 MB
+                          PDF, PNG, JPG, WEBP, or TXT · Up to 40 MB
                         </p>
                       </div>
                     ) : (
@@ -317,8 +345,64 @@ export function UploadWorkbench({
                   </div>
                 )}
 
-                {/* Validation / Non-Medical Alert */}
-                {displayError && (
+                {/* Validation / Non-Medical Rejection Notice */}
+                {displayError && isRejectionError ? (
+                  <div
+                    role="alert"
+                    data-testid="non-medical-rejection-notice"
+                    className="mt-5 rounded-xl border border-hairline border-l-4 border-l-[#dc2626] bg-surface-card p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="caption-uppercase inline-flex items-center gap-1.5 rounded-full border border-[#dc2626]/30 bg-[#dc2626]/[0.06] px-2.5 py-1 text-[11px] text-[#dc2626]">
+                        <ShieldAlert size={13} strokeWidth={1.8} />
+                        NON-MEDICAL DOCUMENT REJECTED
+                      </span>
+                      {displayError.detectedDocumentCategory && (
+                        <span className="rounded-full border border-hairline bg-canvas-soft px-2.5 py-1 font-mono text-[11px] text-ink">
+                          Detected: {displayError.detectedDocumentCategory}
+                        </span>
+                      )}
+                    </div>
+
+                    <h4 className="mt-3 text-[15px] font-medium text-ink">
+                      {displayError.title || 'This file is not an authentic medical report.'}
+                    </h4>
+
+                    <p className="mt-1.5 font-sans text-[14px] font-normal leading-relaxed text-body">
+                      {displayError.rejectionReason || displayError.message}
+                    </p>
+
+                    {displayError.rejectionReason &&
+                      displayError.message &&
+                      displayError.rejectionReason !== displayError.message && (
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                          {displayError.message}
+                        </p>
+                      )}
+
+                    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-hairline-soft pt-3.5">
+                      <button
+                        type="button"
+                        onClick={handleUploadValidReport}
+                        disabled={isProcessing}
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
+                      >
+                        <Upload size={14} strokeWidth={1.8} />
+                        <span>Upload Valid Medical Report</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocalError(null);
+                          onClearError();
+                        }}
+                        className="text-[13px] font-medium text-muted hover:text-ink cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                ) : displayError ? (
                   <div
                     role="alert"
                     className="mt-4 rounded-xl border border-[#dc2626]/40 bg-[#dc2626]/[0.04] p-4"
@@ -345,7 +429,7 @@ export function UploadWorkbench({
                       </div>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
 
               {/* Quick-Load Sample Test Cases */}

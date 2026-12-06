@@ -2,7 +2,7 @@ export interface AgentTraceStep {
   id: string;
   name: string;
   role: string;
-  status: 'queued' | 'running' | 'completed' | 'failed';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'skipped';
   startOffsetMs: number;
   durationMs: number;
   detail: string;
@@ -42,6 +42,7 @@ export interface BiomarkerMetric {
 export interface AnalysisResponse {
   success?: boolean;
   isMedicalReport?: boolean;
+  isValidMedicalReport?: boolean;
   fileId?: string;
   detected_condition: string;
   risk_score: number;
@@ -58,9 +59,43 @@ export interface AnalysisResponse {
   processing_time_ms?: number;
   pii_redacted_count?: number;
   scrub_report?: ScrubReport;
+  scrubbed_text_snippet?: string;
   agent_traces?: AgentTraceStep[];
   agent_log?: string[];
   agents_used?: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ReportChatContext {
+  reportType?: string;
+  primaryFocus?: string;
+  riskScore?: number;
+  riskLevel?: string;
+  biomarkers?: Record<string, string>;
+  clinicalExplanation?: string;
+  recommendedGuidance?: string;
+  detectionReasoning?: string;
+  estimatedCost?: string;
+  doctorQuestions?: string[];
+  scrubbedTextSnippet?: string;
+}
+
+export interface StreamReportChatOptions {
+  message: string;
+  history: Array<{
+    role: 'user' | 'model' | 'assistant';
+    content: string;
+  }>;
+  reportContext: ReportChatContext;
+  signal?: AbortSignal;
+  onDelta: (text: string) => void;
+  onDone?: () => void;
+  onError?: (message: string) => void;
 }
 
 export interface UploadResult {
@@ -80,17 +115,44 @@ export interface SampleReport {
   content: string;
 }
 
+export interface MediscanApiErrorDetails {
+  isMedicalReport?: boolean;
+  isValidMedicalReport?: boolean;
+  detectedDocumentCategory?: string;
+  rejectionReason?: string;
+  agentTraces?: AgentTraceStep[];
+}
+
 export class MediscanApiError extends Error {
   code: string;
   status: number;
   isMedicalReport?: boolean;
+  isValidMedicalReport?: boolean;
+  detectedDocumentCategory?: string;
+  rejectionReason?: string;
+  agentTraces?: AgentTraceStep[];
 
-  constructor(message: string, code = 'API_ERROR', status = 500, isMedicalReport?: boolean) {
+  constructor(
+    message: string,
+    code = 'API_ERROR',
+    status = 500,
+    details?: boolean | MediscanApiErrorDetails
+  ) {
     super(message);
     this.name = 'MediscanApiError';
     this.code = code;
     this.status = status;
-    this.isMedicalReport = isMedicalReport;
+
+    if (typeof details === 'boolean') {
+      this.isMedicalReport = details;
+      this.isValidMedicalReport = details;
+    } else if (details) {
+      this.isMedicalReport = details.isMedicalReport;
+      this.isValidMedicalReport = details.isValidMedicalReport ?? details.isMedicalReport;
+      this.detectedDocumentCategory = details.detectedDocumentCategory;
+      this.rejectionReason = details.rejectionReason;
+      this.agentTraces = details.agentTraces;
+    }
   }
 }
 
@@ -156,6 +218,44 @@ export async function uploadReport(file: File): Promise<UploadResult> {
   return data as UploadResult;
 }
 
+function buildAnalyzeApiError(
+  data: Record<string, unknown>,
+  status: number
+): MediscanApiError {
+  const message =
+    (typeof data.message === 'string' && data.message) ||
+    (typeof data.error === 'string' && data.error) ||
+    'Analysis failed.';
+  const code =
+    (typeof data.code === 'string' && data.code) ||
+    (status === 422 ? 'INVALID_MEDICAL_CONTENT' : 'ANALYSIS_FAILED');
+  const isMedicalReport =
+    typeof data.isMedicalReport === 'boolean' ? data.isMedicalReport : undefined;
+  const isValidMedicalReport =
+    typeof data.isValidMedicalReport === 'boolean'
+      ? data.isValidMedicalReport
+      : isMedicalReport;
+  const detectedDocumentCategory =
+    typeof data.detectedDocumentCategory === 'string'
+      ? data.detectedDocumentCategory
+      : undefined;
+  const rejectionReason =
+    typeof data.rejectionReason === 'string' ? data.rejectionReason : undefined;
+  const rawTraces = Array.isArray(data.agentTraces)
+    ? data.agentTraces
+    : Array.isArray(data.agent_traces)
+    ? data.agent_traces
+    : undefined;
+
+  return new MediscanApiError(message, code, status, {
+    isMedicalReport,
+    isValidMedicalReport,
+    detectedDocumentCategory,
+    rejectionReason,
+    agentTraces: rawTraces as AgentTraceStep[] | undefined,
+  });
+}
+
 export async function analyzeFile(file: File): Promise<AnalysisResponse> {
   const formData = new FormData();
   formData.append('file', file);
@@ -164,16 +264,11 @@ export async function analyzeFile(file: File): Promise<AnalysisResponse> {
     { method: 'POST', body: formData },
     90000
   );
-  const data = await response.json().catch(() => ({}));
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
-    throw new MediscanApiError(
-      data.message || data.error || 'Analysis failed.',
-      data.code || (response.status === 422 ? 'INVALID_MEDICAL_CONTENT' : 'ANALYSIS_FAILED'),
-      response.status,
-      data.isMedicalReport
-    );
+    throw buildAnalyzeApiError(data, response.status);
   }
-  return data as AnalysisResponse;
+  return data as unknown as AnalysisResponse;
 }
 
 export async function analyzeReport(fileId: string): Promise<AnalysisResponse> {
@@ -186,16 +281,11 @@ export async function analyzeReport(fileId: string): Promise<AnalysisResponse> {
     },
     90000
   );
-  const data = await response.json().catch(() => ({}));
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
-    throw new MediscanApiError(
-      data.message || data.error || 'Analysis failed.',
-      data.code || (response.status === 422 ? 'INVALID_MEDICAL_CONTENT' : 'ANALYSIS_FAILED'),
-      response.status,
-      data.isMedicalReport
-    );
+    throw buildAnalyzeApiError(data, response.status);
   }
-  return data as AnalysisResponse;
+  return data as unknown as AnalysisResponse;
 }
 
 export async function analyzeRawText(
@@ -211,16 +301,11 @@ export async function analyzeRawText(
     },
     90000
   );
-  const data = await response.json().catch(() => ({}));
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
-    throw new MediscanApiError(
-      data.message || data.error || 'Analysis failed.',
-      data.code || (response.status === 422 ? 'INVALID_MEDICAL_CONTENT' : 'ANALYSIS_FAILED'),
-      response.status,
-      data.isMedicalReport
-    );
+    throw buildAnalyzeApiError(data, response.status);
   }
-  return data as AnalysisResponse;
+  return data as unknown as AnalysisResponse;
 }
 
 export async function getResults(fileId: string): Promise<AnalysisResponse> {
@@ -263,4 +348,159 @@ export async function deleteUploadedFile(fileId: string): Promise<void> {
     { method: 'DELETE' },
     10000
   );
+}
+
+export function buildReportChatContext(result: AnalysisResponse): ReportChatContext {
+  return {
+    reportType: result.report_type,
+    primaryFocus: result.detected_condition,
+    riskScore: result.risk_score,
+    riskLevel: result.condition_level,
+    biomarkers: result.extracted_metrics,
+    clinicalExplanation: result.clinical_explanation,
+    recommendedGuidance: result.recommended_guidance,
+    detectionReasoning: result.detection_reasoning,
+    estimatedCost: result.estimated_cost,
+    doctorQuestions: result.doctor_questions,
+    scrubbedTextSnippet: result.scrubbed_text_snippet,
+  };
+}
+
+function processSseBlock(
+  block: string,
+  callbacks: Pick<StreamReportChatOptions, 'onDelta' | 'onDone' | 'onError'>,
+  state: { doneCalled: boolean; errorCalled: boolean }
+): boolean {
+  const trimmedBlock = block.trim();
+  if (!trimmedBlock) return false;
+
+  const dataLines = trimmedBlock
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).replace(/^\s/, ''));
+
+  if (dataLines.length === 0) return false;
+
+  const payload = dataLines.join('\n').trim();
+  if (!payload || payload === '[DONE]') {
+    if (!state.doneCalled) {
+      state.doneCalled = true;
+      callbacks.onDone?.();
+    }
+    return true;
+  }
+
+  let parsed: { type?: string; text?: string; message?: string };
+  try {
+    parsed = JSON.parse(payload) as { type?: string; text?: string; message?: string };
+  } catch {
+    return false;
+  }
+
+  if (parsed.type === 'delta' && typeof parsed.text === 'string') {
+    callbacks.onDelta(parsed.text);
+  } else if (parsed.type === 'done') {
+    if (!state.doneCalled) {
+      state.doneCalled = true;
+      callbacks.onDone?.();
+    }
+    return true;
+  } else if (parsed.type === 'error') {
+    state.errorCalled = true;
+    callbacks.onError?.(parsed.message || 'Unable to generate response.');
+    return true;
+  }
+
+  return false;
+}
+
+export async function streamReportChat({
+  message,
+  history,
+  reportContext,
+  signal,
+  onDelta,
+  onDone,
+  onError,
+}: StreamReportChatOptions): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(apiUrl('/api/chat'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ message, history, reportContext }),
+      signal,
+    });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw err;
+    }
+    throw new MediscanApiError(
+      'Unable to reach the MediScan AI chat assistant. Please verify the backend is running.',
+      'NETWORK_ERROR',
+      0
+    );
+  }
+
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    const errMsg =
+      (typeof data.message === 'string' && data.message) ||
+      (typeof data.error === 'string' && data.error) ||
+      'Unable to start Gemini report chat.';
+    const errCode = typeof data.code === 'string' ? data.code : 'CHAT_FAILED';
+    throw new MediscanApiError(errMsg, errCode, response.status);
+  }
+
+  if (!response.body) {
+    throw new MediscanApiError(
+      'Streaming response body is unavailable.',
+      'STREAM_UNAVAILABLE',
+      500
+    );
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  const state = { doneCalled: false, errorCalled: false };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+      let boundaryIdx = buffer.indexOf('\n\n');
+      while (boundaryIdx !== -1) {
+        const block = buffer.slice(0, boundaryIdx);
+        buffer = buffer.slice(boundaryIdx + 2);
+        const shouldStop = processSseBlock(block, { onDelta, onDone, onError }, state);
+        if (shouldStop) {
+          await reader.cancel().catch(() => undefined);
+          return;
+        }
+        boundaryIdx = buffer.indexOf('\n\n');
+      }
+    }
+
+    buffer += decoder.decode().replace(/\r\n/g, '\n');
+    if (buffer.trim()) {
+      for (const block of buffer.split('\n\n')) {
+        const shouldStop = processSseBlock(block, { onDelta, onDone, onError }, state);
+        if (shouldStop) return;
+      }
+    }
+
+    if (!state.doneCalled && !state.errorCalled && !signal?.aborted) {
+      state.doneCalled = true;
+      onDone?.();
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }

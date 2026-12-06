@@ -1,20 +1,28 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { MessageSquare } from 'lucide-react';
 import {
   analyzeFile,
   analyzeRawText,
+  buildReportChatContext,
   fetchSampleReports,
   MediscanApiError,
+  streamReportChat,
   type AgentTraceStep,
   type AnalysisResponse,
+  type ChatMessage,
   type SampleReport,
 } from '@/lib/api/mediscan';
 import { Navbar } from '@/components/mediscan/Navbar';
 import { HeroSection } from '@/components/mediscan/HeroSection';
 import { PipelineStrip } from '@/components/mediscan/PipelineStrip';
-import { UploadWorkbench } from '@/components/mediscan/UploadWorkbench';
+import {
+  UploadWorkbench,
+  type WorkbenchErrorBanner,
+} from '@/components/mediscan/UploadWorkbench';
 import { ResultsDashboard } from '@/components/mediscan/ResultsDashboard';
+import { ReportGeminiChat } from '@/components/mediscan/ReportGeminiChat';
 import { SafeguardsGrid } from '@/components/mediscan/SafeguardsGrid';
 import { Footer } from '@/components/mediscan/Footer';
 import { DnaHelixBackground } from '@/components/mediscan/visuals/DnaHelixBackground';
@@ -118,13 +126,17 @@ export default function HomePage() {
   >('idle');
   const [traces, setTraces] = useState<AgentTraceStep[]>([]);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
-  const [errorBanner, setErrorBanner] = useState<{
-    title: string;
-    message: string;
-    code?: string;
-  } | null>(null);
+  const [errorBanner, setErrorBanner] = useState<WorkbenchErrorBanner | null>(null);
+
+  // Synchronized Gemini Report Assistant state (shared between inline card & floating drawer)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [isChatStreaming, setIsChatStreaming] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
 
   const progressTimersRef = useRef<number[]>([]);
+  const chatAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     fetchSampleReports()
@@ -135,8 +147,21 @@ export default function HomePage() {
 
     return () => {
       progressTimersRef.current.forEach((id) => window.clearTimeout(id));
+      chatAbortRef.current?.abort();
     };
   }, []);
+
+  const resetChatState = () => {
+    if (chatAbortRef.current) {
+      chatAbortRef.current.abort();
+      chatAbortRef.current = null;
+    }
+    setIsChatStreaming(false);
+    setChatMessages([]);
+    setChatInput('');
+    setChatError(null);
+    setChatDrawerOpen(false);
+  };
 
   const clearTimers = () => {
     progressTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -168,6 +193,7 @@ export default function HomePage() {
   const executePipeline = async (runner: () => Promise<AnalysisResponse>) => {
     setErrorBanner(null);
     setResult(null);
+    resetChatState();
     setIsProcessing(true);
     startLiveTraceAnimation();
 
@@ -183,18 +209,37 @@ export default function HomePage() {
       }, 120);
     } catch (err: unknown) {
       clearTimers();
+      setResult(null);
+      resetChatState();
       setPipelineStage('idle');
 
       if (err instanceof MediscanApiError) {
-        if (err.code === 'INVALID_MEDICAL_CONTENT' || err.status === 422) {
-          setTraces(buildProgressTraces(1, 1));
+        const isMedicalRejection =
+          err.code === 'INVALID_MEDICAL_CONTENT' ||
+          err.status === 422 ||
+          err.isValidMedicalReport === false ||
+          err.isMedicalReport === false;
+
+        if (isMedicalRejection) {
+          setTraces(
+            err.agentTraces && err.agentTraces.length > 0
+              ? err.agentTraces
+              : buildProgressTraces(1, 1)
+          );
           setErrorBanner({
             title: 'Non-medical document rejected',
             message: err.message,
             code: err.code,
+            isRejection: true,
+            detectedDocumentCategory: err.detectedDocumentCategory,
+            rejectionReason: err.rejectionReason,
           });
         } else {
-          setTraces(buildProgressTraces(3, 3));
+          setTraces(
+            err.agentTraces && err.agentTraces.length > 0
+              ? err.agentTraces
+              : buildProgressTraces(3, 3)
+          );
           setErrorBanner({
             title: 'Analysis could not be completed',
             message: err.message,
@@ -211,6 +256,104 @@ export default function HomePage() {
     } finally {
       setIsProcessing(false);
       setActiveSampleId(null);
+    }
+  };
+
+  const handleStopChatStreaming = () => {
+    if (chatAbortRef.current) {
+      chatAbortRef.current.abort();
+      chatAbortRef.current = null;
+    }
+    setIsChatStreaming(false);
+  };
+
+  const handleClearChat = () => {
+    if (chatAbortRef.current) {
+      chatAbortRef.current.abort();
+      chatAbortRef.current = null;
+    }
+    setIsChatStreaming(false);
+    setChatMessages([]);
+    setChatError(null);
+  };
+
+  const handleSendChatMessage = async (overrideText?: string) => {
+    if (!result || isChatStreaming) return;
+    const trimmed = (overrideText ?? chatInput).trim();
+    if (!trimmed) return;
+
+    const history = chatMessages
+      .filter((m) => m.content.trim().length > 0)
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+    const userMessage: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    };
+    const assistantMsgId = `assistant-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const assistantPlaceholder: ChatMessage = {
+      id: assistantMsgId,
+      role: 'assistant',
+      content: '',
+    };
+
+    if (!overrideText) {
+      setChatInput('');
+    }
+    setChatError(null);
+    setChatMessages((prev) => [...prev, userMessage, assistantPlaceholder]);
+
+    const controller = new AbortController();
+    chatAbortRef.current = controller;
+    setIsChatStreaming(true);
+
+    let receivedAnyToken = false;
+
+    try {
+      await streamReportChat({
+        message: trimmed,
+        history,
+        reportContext: buildReportChatContext(result),
+        signal: controller.signal,
+        onDelta: (delta) => {
+          if (chatAbortRef.current !== controller) return;
+          if (delta) receivedAnyToken = true;
+          setChatMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, content: m.content + delta } : m
+            )
+          );
+        },
+        onError: (errMsg) => {
+          if (chatAbortRef.current !== controller) return;
+          setChatError(errMsg);
+          if (!receivedAnyToken) {
+            setChatMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+          }
+        },
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      if (chatAbortRef.current !== controller) return;
+      const errMessage =
+        err instanceof Error
+          ? err.message
+          : 'Unable to stream a response from Gemini right now.';
+      setChatError(errMessage);
+      if (!receivedAnyToken) {
+        setChatMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+      }
+    } finally {
+      if (chatAbortRef.current === controller) {
+        chatAbortRef.current = null;
+        setIsChatStreaming(false);
+      }
     }
   };
 
@@ -296,13 +439,65 @@ export default function HomePage() {
             isVisible={Boolean(result)}
           />
 
-          {result && <ResultsDashboard result={result} />}
+          {result && (
+            <ResultsDashboard
+              result={result}
+              chatMessages={chatMessages}
+              chatInput={chatInput}
+              isChatStreaming={isChatStreaming}
+              chatError={chatError}
+              onChatInputChange={setChatInput}
+              onSendChatMessage={handleSendChatMessage}
+              onStopChatStreaming={handleStopChatStreaming}
+              onClearChat={handleClearChat}
+            />
+          )}
 
           <SafeguardsGrid />
 
           <Footer onUploadClick={() => scrollToSection('workbench')} />
         </div>
       </main>
+
+      {/* Floating Gemini Assistant Pill & Synchronized Drawer (visible only when a valid report is active) */}
+      {result && !chatDrawerOpen && (
+        <button
+          type="button"
+          onClick={() => setChatDrawerOpen(true)}
+          data-testid="floating-gemini-pill"
+          className="no-print fixed bottom-6 right-6 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-5 text-[14px] font-medium text-on-primary shadow-lg transition-all hover:bg-primary-active cursor-pointer"
+        >
+          <MessageSquare size={16} strokeWidth={1.8} />
+          <span>Ask Gemini Assistant</span>
+          {chatMessages.length > 0 && (
+            <span className="rounded-full bg-surface-card/15 px-2 py-0.5 font-mono text-[11px] text-on-primary">
+              {chatMessages.length}
+            </span>
+          )}
+        </button>
+      )}
+
+      {result && chatDrawerOpen && (
+        <div
+          role="dialog"
+          aria-label="Ask Gemini Assistant"
+          className="no-print fixed bottom-5 right-5 z-50 h-[min(82vh,calc(100vh-5.5rem))] max-h-[760px] w-[calc(100vw-2.5rem)] sm:w-[460px]"
+        >
+          <ReportGeminiChat
+            result={result}
+            messages={chatMessages}
+            input={chatInput}
+            isStreaming={isChatStreaming}
+            error={chatError}
+            onInputChange={setChatInput}
+            onSendMessage={handleSendChatMessage}
+            onStopStreaming={handleStopChatStreaming}
+            onClearChat={handleClearChat}
+            mode="drawer"
+            onCloseDrawer={() => setChatDrawerOpen(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

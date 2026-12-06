@@ -36,11 +36,14 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['image/png', 'image/jpeg', 'application/pdf', 'text/plain'];
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf', 'text/plain'];
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Only PNG, JPG, PDF, and TXT files are accepted'), false);
+      const err = new Error('Only PNG, JPG, WEBP, PDF, and TXT files are accepted');
+      err.statusCode = 415;
+      err.code = 'UNSUPPORTED_TYPE';
+      cb(err, false);
     }
   },
   limits: { fileSize: 40 * 1024 * 1024 }
