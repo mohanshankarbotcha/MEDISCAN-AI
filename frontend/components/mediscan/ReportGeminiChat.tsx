@@ -11,18 +11,31 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { AnalysisResponse, ChatMessage } from '@/lib/api/mediscan';
+import { useGeminiVoice } from '@/hooks/useGeminiVoice';
 import { parseBiomarkers } from '@/lib/biomarkers';
+import {
+  formatUiPrompt,
+  getUiLabels,
+  resolveLanguage,
+  resolveLanguageCode,
+  type SupportedLanguageCode,
+} from '@/lib/config/languages';
 
 export interface ReportGeminiChatProps {
   result: AnalysisResponse;
+  activeLanguage?: SupportedLanguageCode;
   messages: ChatMessage[];
   input: string;
   isStreaming: boolean;
   error: string | null;
   onInputChange: (val: string) => void;
-  onSendMessage: (text?: string) => void;
+  onSendMessage: (text?: string, options?: { voiceMode?: boolean }) => void;
   onStopStreaming?: () => void;
   onClearChat?: () => void;
   mode: 'inline' | 'drawer';
@@ -92,6 +105,7 @@ function FormattedAssistantText({ content }: { content: string }) {
 
 export function ReportGeminiChat({
   result,
+  activeLanguage,
   messages,
   input,
   isStreaming,
@@ -108,6 +122,49 @@ export function ReportGeminiChat({
   const isUserNearBottomRef = useRef(true);
   const prevMessageCountRef = useRef(messages.length);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+
+  const voiceModeRef = useRef(voiceMode);
+  const isStreamingRef = useRef(isStreaming);
+  const wasStreamingRef = useRef(isStreaming);
+  const pendingAutoSpeakRef = useRef(false);
+  const lastSpokenMessageIdRef = useRef<string | null>(null);
+  const sendWithVoiceRef = useRef<(finalText: string) => void>(() => {});
+
+  voiceModeRef.current = voiceMode;
+  isStreamingRef.current = isStreaming;
+
+  const {
+    isSupported,
+    isListening,
+    isSynthesizing,
+    isSpeaking,
+    activeKey,
+    transcript,
+    voiceError,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+    clearError: clearVoiceError,
+  } = useGeminiVoice();
+
+  const resolvedLang = resolveLanguageCode(activeLanguage ?? result.language);
+  const langConfig = resolveLanguage(resolvedLang);
+  const labels = getUiLabels(resolvedLang);
+
+  const prevVoiceContextRef = useRef({ lang: resolvedLang, fileId: result.fileId });
+  useEffect(() => {
+    if (
+      prevVoiceContextRef.current.lang !== resolvedLang ||
+      prevVoiceContextRef.current.fileId !== result.fileId
+    ) {
+      prevVoiceContextRef.current = { lang: resolvedLang, fileId: result.fileId };
+      pendingAutoSpeakRef.current = false;
+      stopListening();
+      stopSpeaking();
+    }
+  }, [resolvedLang, result.fileId, stopListening, stopSpeaking]);
 
   const parsedMetrics = useMemo(
     () => parseBiomarkers(result.extracted_metrics),
@@ -126,20 +183,37 @@ export function ReportGeminiChat({
     if (flaggedMetrics.length > 0) {
       const first = flaggedMetrics[0];
       chips.push(
-        `Why is my ${first.name} (${first.measuredDisplay}) flagged outside ${first.referenceText}?`
+        formatUiPrompt(labels.promptFlaggedBiomarker, {
+          name: first.name,
+          value: first.measuredDisplay,
+          ref: first.referenceText,
+        })
       );
     } else if (parsedMetrics.length > 0) {
       const first = parsedMetrics[0];
-      chips.push(`Explain my ${first.name} (${first.measuredDisplay}) result in plain terms.`);
+      chips.push(
+        formatUiPrompt(labels.promptExplainBiomarker, {
+          name: first.name,
+          value: first.measuredDisplay,
+        })
+      );
     }
 
     if (flaggedMetrics.length > 1) {
       const second = flaggedMetrics[1];
       chips.push(
-        `How do ${flaggedMetrics[0].name} and ${second.name} connect to ${primaryFocus}?`
+        formatUiPrompt(labels.promptConnectBiomarkers, {
+          first: flaggedMetrics[0].name,
+          second: second.name,
+          focus: primaryFocus,
+        })
       );
     } else {
-      chips.push(`What does "${primaryFocus}" mean for my day-to-day health?`);
+      chips.push(
+        formatUiPrompt(labels.promptPrimaryFocusMeaning, {
+          focus: primaryFocus,
+        })
+      );
     }
 
     const firstDoctorQuestion = result.doctor_questions?.find(
@@ -148,11 +222,13 @@ export function ReportGeminiChat({
     if (firstDoctorQuestion && firstDoctorQuestion.trim().length <= 92) {
       chips.push(firstDoctorQuestion.trim());
     } else {
-      chips.push('What follow-up tests or questions should I discuss with my doctor?');
+      chips.push(labels.promptDoctorFollowUp);
     }
 
     chips.push(
-      `What lifestyle or dietary steps are safe while addressing a ${result.risk_score}/100 risk score?`
+      formatUiPrompt(labels.promptLifestyleSteps, {
+        score: result.risk_score,
+      })
     );
 
     const unique: string[] = [];
@@ -163,6 +239,7 @@ export function ReportGeminiChat({
     return unique;
   }, [
     flaggedMetrics,
+    labels,
     parsedMetrics,
     result.detected_condition,
     result.doctor_questions,
@@ -202,10 +279,78 @@ export function ReportGeminiChat({
     }
   }, [messages, isStreaming]);
 
-  const sendAndCollapse = (text?: string) => {
+  const sendAndCollapse = (text?: string, voiceOverride?: boolean) => {
+    if (isListening) {
+      stopListening();
+    }
+    const useVoice = voiceOverride ?? voiceModeRef.current;
+    pendingAutoSpeakRef.current = useVoice;
     setShowSuggestions(false);
     isUserNearBottomRef.current = true;
-    onSendMessage(text);
+    onSendMessage(text, useVoice ? { voiceMode: true } : undefined);
+  };
+
+  sendWithVoiceRef.current = (finalText: string) => {
+    const trimmed = finalText.trim();
+    if (!trimmed || isStreamingRef.current) return;
+    pendingAutoSpeakRef.current = true;
+    setShowSuggestions(false);
+    isUserNearBottomRef.current = true;
+    onInputChange('');
+    onSendMessage(trimmed, { voiceMode: true });
+  };
+
+  // Auto-speak assistant reply once streaming completes if this turn used Voice Mode
+  useEffect(() => {
+    const wasStreaming = wasStreamingRef.current;
+    wasStreamingRef.current = isStreaming;
+
+    if (wasStreaming && !isStreaming) {
+      const shouldSpeak = pendingAutoSpeakRef.current;
+      pendingAutoSpeakRef.current = false;
+
+      if (shouldSpeak && !error) {
+        const lastMsg = messages[messages.length - 1];
+        if (
+          lastMsg &&
+          lastMsg.role === 'assistant' &&
+          lastMsg.content.trim().length > 0 &&
+          lastSpokenMessageIdRef.current !== lastMsg.id
+        ) {
+          lastSpokenMessageIdRef.current = lastMsg.id;
+          void speak(lastMsg.content, resolvedLang, { key: lastMsg.id });
+        }
+      }
+    }
+  }, [isStreaming, messages, error, resolvedLang, speak]);
+
+  const handleToggleVoiceMode = () => {
+    setVoiceMode((prev) => {
+      const next = !prev;
+      if (next) {
+        clearVoiceError();
+        if (isStreamingRef.current) {
+          pendingAutoSpeakRef.current = true;
+        }
+      } else {
+        pendingAutoSpeakRef.current = false;
+        stopSpeaking();
+      }
+      return next;
+    });
+  };
+
+  const handleMicToggle = () => {
+    if (!isSupported) return;
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    if (isStreaming) return;
+    clearVoiceError();
+    startListening(resolvedLang, (finalText) => {
+      sendWithVoiceRef.current(finalText);
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -236,6 +381,7 @@ export function ReportGeminiChat({
   return (
     <div
       data-testid={isDrawer ? 'report-chat-drawer' : 'report-chat-inline'}
+      data-lang={resolvedLang}
       className={
         isDrawer
           ? 'no-print flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#e7e5e4] bg-[#ffffff] shadow-[0_12px_36px_rgba(12,10,9,0.10)]'
@@ -254,10 +400,32 @@ export function ReportGeminiChat({
           </span>
 
           <div className="flex shrink-0 items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={handleToggleVoiceMode}
+              aria-pressed={voiceMode}
+              title={
+                voiceMode
+                  ? 'Voice Mode is ON — replies will be spoken aloud'
+                  : 'Turn on Voice Mode to hear spoken replies'
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                voiceMode
+                  ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
+                  : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#d6d3d1]'
+              }`}
+            >
+              {voiceMode ? <Volume2 size={12} /> : <VolumeX size={12} />}
+              <span>Voice Mode</span>
+            </button>
             {hasMessages && onClearChat && (
               <button
                 type="button"
                 onClick={() => {
+                  pendingAutoSpeakRef.current = false;
+                  lastSpokenMessageIdRef.current = null;
+                  stopListening();
+                  stopSpeaking();
                   setShowSuggestions(false);
                   onClearChat();
                 }}
@@ -266,7 +434,7 @@ export function ReportGeminiChat({
                 title="Clear conversation"
               >
                 <RotateCcw size={12} />
-                <span>Clear</span>
+                <span>{labels.clearChat}</span>
               </button>
             )}
             {isDrawer && onCloseDrawer && (
@@ -289,6 +457,12 @@ export function ReportGeminiChat({
           </h3>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              data-lang={resolvedLang}
+              className="rounded-full border border-[#e7e5e4] bg-[#f0efed] px-2.5 py-0.5 text-[11px] font-medium text-[#292524]"
+            >
+              {langConfig.nativeLabel}
+            </span>
             <span
               className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${statusTone}`}
             >
@@ -352,7 +526,7 @@ export function ReportGeminiChat({
             {/* 4 Suggested Questions stacked cleanly inside scrollable feed when empty */}
             <div className="no-print">
               <p className="caption-uppercase mb-2.5 text-[10px] text-[#777169]">
-                SUGGESTED REPORT QUESTIONS
+                {labels.suggestedQuestions}
               </p>
               <div className="flex flex-col gap-2">
                 {suggestedChips.map((chip) => (
@@ -361,6 +535,7 @@ export function ReportGeminiChat({
                     type="button"
                     disabled={isStreaming}
                     onClick={() => sendAndCollapse(chip)}
+                    data-lang={resolvedLang}
                     className="w-full rounded-xl border border-[#e7e5e4] bg-[#ffffff] px-4 py-2.5 text-left text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] hover:bg-[#f0efed]/50 disabled:opacity-50 cursor-pointer"
                   >
                     {chip}
@@ -375,6 +550,9 @@ export function ReportGeminiChat({
               const isUser = msg.role === 'user';
               const isLastAssistant = !isUser && idx === messages.length - 1;
               const showStreamingCursor = isLastAssistant && isStreaming;
+              const canPlayAudio = !isUser && msg.content.trim().length > 0 && !showStreamingCursor;
+              const isThisSynthesizing = activeKey === msg.id && isSynthesizing;
+              const isThisSpeaking = activeKey === msg.id && isSpeaking;
 
               return (
                 <div
@@ -398,6 +576,57 @@ export function ReportGeminiChat({
                             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#292524]" />
                             Streaming…
                           </span>
+                        )}
+                        {canPlayAudio && (
+                          <div className="mt-2.5 flex items-center justify-end border-t border-[#f0efed] pt-2 no-print">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isThisSynthesizing || isThisSpeaking) {
+                                  stopSpeaking();
+                                } else {
+                                  clearVoiceError();
+                                  void speak(msg.content, resolvedLang, { key: msg.id });
+                                }
+                              }}
+                              aria-label={
+                                isThisSynthesizing
+                                  ? 'Cancel voice synthesis'
+                                  : isThisSpeaking
+                                  ? 'Stop speaking reply'
+                                  : 'Listen to this reply'
+                              }
+                              title={
+                                isThisSynthesizing
+                                  ? 'Preparing voice… (click to cancel)'
+                                  : isThisSpeaking
+                                  ? 'Stop audio'
+                                  : 'Listen'
+                              }
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                                isThisSpeaking || isThisSynthesizing
+                                  ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
+                                  : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
+                              }`}
+                            >
+                              {isThisSynthesizing ? (
+                                <>
+                                  <Loader2 size={11} className="animate-spin" />
+                                  <span>Preparing…</span>
+                                </>
+                              ) : isThisSpeaking ? (
+                                <>
+                                  <Square size={10} className="fill-current" />
+                                  <span>Stop</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 size={12} />
+                                  <span>Listen</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
                     ) : (
@@ -423,9 +652,10 @@ export function ReportGeminiChat({
               type="button"
               onClick={() => setShowSuggestions((prev) => !prev)}
               aria-expanded={showSuggestions}
+              data-lang={resolvedLang}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#f0efed] px-3 py-1 text-xs font-medium text-[#292524] transition-colors hover:bg-[#e7e5e4] cursor-pointer"
             >
-              <span>Suggested questions</span>
+              <span>{labels.suggestedQuestions}</span>
               {showSuggestions ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           </div>
@@ -438,6 +668,7 @@ export function ReportGeminiChat({
                   type="button"
                   disabled={isStreaming}
                   onClick={() => sendAndCollapse(chip)}
+                  data-lang={resolvedLang}
                   className="shrink-0 whitespace-nowrap rounded-full border border-[#d6d3d1] bg-[#fafafa] px-3 py-1 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] hover:bg-[#f0efed] disabled:opacity-50 cursor-pointer"
                 >
                   {chip}
@@ -459,46 +690,153 @@ export function ReportGeminiChat({
         </div>
       )}
 
+      {/* Voice Error Notice */}
+      {voiceError && (
+        <div
+          role="alert"
+          className="mx-4 mt-2 shrink-0 flex items-start justify-between gap-2 rounded-lg border border-[#dc2626]/30 bg-[#dc2626]/[0.05] px-3 py-2 text-[13px] text-[#dc2626] no-print"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle size={15} className="mt-0.5 shrink-0" />
+            <span>{voiceError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearVoiceError}
+            aria-label="Dismiss voice error"
+            className="shrink-0 text-[12px] font-medium text-[#292524] hover:underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Zone 3 — Fixed Footer Input Bar */}
       <form
         onSubmit={handleSubmit}
         className="shrink-0 border-t border-[#e7e5e4] bg-[#ffffff] px-4 py-3 no-print"
       >
+        {(isListening || isSynthesizing || isSpeaking) && (
+          <div
+            aria-live="polite"
+            className="mb-2 flex items-center justify-between gap-2 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3 py-1.5 text-[12px] text-[#292524]"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {isListening ? (
+                <>
+                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#dc2626]" />
+                  <span className="shrink-0 font-medium">Listening…</span>
+                  {transcript && (
+                    <span className="truncate italic text-[#777169]">
+                      &ldquo;{transcript}&rdquo;
+                    </span>
+                  )}
+                </>
+              ) : isSynthesizing ? (
+                <>
+                  <Loader2 size={12} className="shrink-0 animate-spin text-[#292524]" />
+                  <span className="font-medium">Preparing voice…</span>
+                </>
+              ) : (
+                <>
+                  <span className="flex shrink-0 items-end gap-0.5" aria-hidden="true">
+                    <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-[#292524]" />
+                    <span className="h-3.5 w-0.5 animate-pulse rounded-full bg-[#292524] [animation-delay:120ms]" />
+                    <span className="h-2 w-0.5 animate-pulse rounded-full bg-[#292524] [animation-delay:240ms]" />
+                  </span>
+                  <span className="font-medium">Speaking…</span>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (isListening) {
+                  stopListening();
+                } else {
+                  stopSpeaking();
+                }
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#292524] px-2.5 py-0.5 text-[11px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] cursor-pointer"
+            >
+              <Square size={9} className="fill-current" />
+              <span>Stop</span>
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center gap-2">
           <input
             type="text"
-            value={input}
+            value={isListening && transcript ? transcript : input}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            readOnly={isListening}
             disabled={isStreaming}
             maxLength={2000}
-            placeholder="Ask a follow-up question about your lab values..."
-            aria-label="Ask a follow-up question about your lab report"
+            placeholder={
+              isListening ? 'Listening… speak your question' : labels.askFollowUpPlaceholder
+            }
+            aria-label={labels.askFollowUpPlaceholder}
+            data-lang={resolvedLang}
             className="h-10 flex-1 rounded-full border border-[#d6d3d1] bg-[#ffffff] px-4 text-[15px] text-[#0c0a09] placeholder:text-[#a8a29e] focus:border-[#292524] focus:outline-none disabled:bg-[#fafafa]"
           />
+
+          <button
+            type="button"
+            onClick={handleMicToggle}
+            disabled={!isSupported || (!isListening && isStreaming)}
+            aria-pressed={isListening}
+            aria-label={
+              !isSupported
+                ? 'Voice input works best in Chrome/Edge'
+                : isListening
+                ? 'Stop listening'
+                : 'Speak your question'
+            }
+            title={
+              !isSupported
+                ? 'Voice input works best in Chrome/Edge'
+                : isListening
+                ? 'Stop listening'
+                : 'Speak your question'
+            }
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+              !isSupported
+                ? 'cursor-not-allowed border-[#e7e5e4] bg-[#fafafa] text-[#a8a29e]'
+                : isListening
+                ? 'animate-pulse cursor-pointer border-[#292524] bg-[#292524] text-[#ffffff] ring-2 ring-[#292524]/20'
+                : 'cursor-pointer border-[#d6d3d1] bg-[#f0efed] text-[#292524] hover:border-[#292524] hover:bg-[#e7e5e4] disabled:opacity-50'
+            }`}
+          >
+            {!isSupported || isListening ? <MicOff size={16} /> : <Mic size={16} />}
+          </button>
 
           {isStreaming && onStopStreaming ? (
             <button
               type="button"
-              onClick={onStopStreaming}
+              onClick={() => {
+                pendingAutoSpeakRef.current = false;
+                onStopStreaming();
+              }}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d6d3d1] bg-[#f0efed] px-5 text-[14px] font-medium text-[#0c0a09] transition-colors hover:bg-[#e7e5e4] cursor-pointer"
             >
               <Square size={12} className="fill-current" />
-              <span>Stop</span>
+              <span>{labels.stop}</span>
             </button>
           ) : (
             <button
               type="submit"
-              disabled={isStreaming || !input.trim()}
+              disabled={isStreaming || isListening || !input.trim()}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#292524] px-5 text-[14px] font-medium leading-none text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-50 cursor-pointer"
             >
-              <span>Ask</span>
+              <span>{labels.send}</span>
               <Send size={13} />
             </button>
           )}
         </div>
-        <p className="mt-1.5 font-mono text-[11px] text-[#777169]">
-          Grounded in PII-scrubbed report data · Educational guidance only, not a diagnosis.
+        <p data-lang={resolvedLang} className="mt-1.5 font-mono text-[11px] text-[#777169]">
+          {labels.disclaimer}
         </p>
       </form>
     </div>

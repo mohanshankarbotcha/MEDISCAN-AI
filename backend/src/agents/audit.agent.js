@@ -10,41 +10,51 @@
  * Built by BMS
  */
 
+import { resolveLanguage } from '../config/languages.js';
+
 export class AuditAgent {
 
   constructor() {
     this.agentId = 'AUDIT';
   }
 
-  async logAnalysis({ fileId, reportType, riskScore, conditionLevel, processingTimeMs, agentLog, scrubReport }) {
+  buildAuditEntry({ fileId, reportType, riskScore, conditionLevel, processingTimeMs, agentLog, scrubReport, language = 'en' }) {
+    const resolvedLanguage = resolveLanguage(language);
+    return {
+      fileId,
+      reportType,
+      language: resolvedLanguage.code,
+      riskScore,
+      conditionLevel,
+      processingTimeMs,
+      agentCount: 7,
+      agentsUsed: ['OrchestratorAgent','ReportProcessingAgent','DataPrivacyAgent','MedicalAnalysisAgent','RiskAssessmentAgent','RecommendationAgent','AuditAgent'],
+      piiItemsRedacted: scrubReport?.totalRedactions || 0,
+      agentLog: agentLog || [],
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  async logAnalysis(params) {
     try {
-      console.log(`[${this.agentId}] Writing audit log for fileId: ${fileId}`);
-      const auditEntry = {
-        fileId,
-        reportType,
-        riskScore,
-        conditionLevel,
-        processingTimeMs,
-        agentCount: 7,
-        agentsUsed: ['OrchestratorAgent','ReportProcessingAgent','DataPrivacyAgent','MedicalAnalysisAgent','RiskAssessmentAgent','RecommendationAgent','AuditAgent'],
-        piiItemsRedacted: scrubReport?.totalRedactions || 0,
-        agentLog: agentLog || [],
-        timestamp: new Date().toISOString()
-      };
+      const auditEntry = this.buildAuditEntry(params);
+      console.log(`[${this.agentId}] Writing audit log for fileId: ${auditEntry.fileId} (language: ${auditEntry.language})`);
       // Write to database if AuditService is available
       try {
         const { AuditService } = await import('../services/database.service.js');
         await AuditService.log('MULTI_AGENT_ANALYSIS_COMPLETE', {
           resourceType: 'report',
-          resourceId: fileId,
+          resourceId: auditEntry.fileId,
           additionalData: auditEntry
         });
       } catch {
         // Database logging optional — log to console if DB unavailable
         console.log(`[${this.agentId}] Audit (console fallback):`, JSON.stringify(auditEntry, null, 2));
       }
+      return auditEntry;
     } catch (err) {
       console.error(`[${this.agentId}] Audit logging failed (non-critical):`, err.message);
+      return null;
     }
   }
 }

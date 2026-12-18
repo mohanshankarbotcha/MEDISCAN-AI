@@ -14,6 +14,11 @@ import {
   type ChatMessage,
   type SampleReport,
 } from '@/lib/api/mediscan';
+import {
+  getUiLabels,
+  resolveLanguageCode,
+  type SupportedLanguageCode,
+} from '@/lib/config/languages';
 import { Navbar } from '@/components/mediscan/Navbar';
 import { HeroSection } from '@/components/mediscan/HeroSection';
 import { PipelineStrip } from '@/components/mediscan/PipelineStrip';
@@ -23,6 +28,7 @@ import {
 } from '@/components/mediscan/UploadWorkbench';
 import { ResultsDashboard } from '@/components/mediscan/ResultsDashboard';
 import { ReportGeminiChat } from '@/components/mediscan/ReportGeminiChat';
+import { ValidationScorecard } from '@/components/mediscan/ValidationScorecard';
 import { SafeguardsGrid } from '@/components/mediscan/SafeguardsGrid';
 import { Footer } from '@/components/mediscan/Footer';
 import { DnaHelixBackground } from '@/components/mediscan/visuals/DnaHelixBackground';
@@ -127,6 +133,8 @@ export default function HomePage() {
   const [traces, setTraces] = useState<AgentTraceStep[]>([]);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [errorBanner, setErrorBanner] = useState<WorkbenchErrorBanner | null>(null);
+  const [activeLanguage, setActiveLanguage] = useState<SupportedLanguageCode>('en');
+  const [validationRefreshTick, setValidationRefreshTick] = useState(0);
 
   // Synchronized Gemini Report Assistant state (shared between inline card & floating drawer)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -202,7 +210,11 @@ export default function HomePage() {
       clearTimers();
       setTraces(analysis.agent_traces || buildProgressTraces(7));
       setPipelineStage('complete');
+      if (analysis.language) {
+        setActiveLanguage(resolveLanguageCode(analysis.language));
+      }
       setResult(analysis);
+      setValidationRefreshTick((n) => n + 1);
 
       window.setTimeout(() => {
         scrollToSection('results');
@@ -212,6 +224,7 @@ export default function HomePage() {
       setResult(null);
       resetChatState();
       setPipelineStage('idle');
+      setValidationRefreshTick((n) => n + 1);
 
       if (err instanceof MediscanApiError) {
         const isMedicalRejection =
@@ -277,7 +290,10 @@ export default function HomePage() {
     setChatError(null);
   };
 
-  const handleSendChatMessage = async (overrideText?: string) => {
+  const handleSendChatMessage = async (
+    overrideText?: string,
+    options?: { voiceMode?: boolean }
+  ) => {
     if (!result || isChatStreaming) return;
     const trimmed = (overrideText ?? chatInput).trim();
     if (!trimmed) return;
@@ -318,6 +334,10 @@ export default function HomePage() {
         message: trimmed,
         history,
         reportContext: buildReportChatContext(result),
+        language: activeLanguage,
+        ...(typeof options?.voiceMode === 'boolean'
+          ? { voiceMode: options.voiceMode }
+          : {}),
         signal: controller.signal,
         onDelta: (delta) => {
           if (chatAbortRef.current !== controller) return;
@@ -327,6 +347,11 @@ export default function HomePage() {
               m.id === assistantMsgId ? { ...m, content: m.content + delta } : m
             )
           );
+        },
+        onDone: () => {
+          if (receivedAnyToken) {
+            setValidationRefreshTick((n) => n + 1);
+          }
         },
         onError: (errMsg) => {
           if (chatAbortRef.current !== controller) return;
@@ -359,9 +384,11 @@ export default function HomePage() {
 
   const handleRunAnalysis = async () => {
     if (inputMode === 'file' && selectedFile) {
-      await executePipeline(() => analyzeFile(selectedFile));
+      await executePipeline(() => analyzeFile(selectedFile, activeLanguage));
     } else if (inputMode === 'text' && pastedText.trim().length >= 20) {
-      await executePipeline(() => analyzeRawText(pastedText, 'pasted-clinical-report.txt'));
+      await executePipeline(() =>
+        analyzeRawText(pastedText, 'pasted-clinical-report.txt', activeLanguage)
+      );
     }
   };
 
@@ -372,7 +399,7 @@ export default function HomePage() {
     setActiveSampleId(sample.id);
     scrollToSection('workbench');
 
-    await executePipeline(() => analyzeFile(file));
+    await executePipeline(() => analyzeFile(file, activeLanguage));
   };
 
   const handleHeroSample = async () => {
@@ -429,6 +456,8 @@ export default function HomePage() {
           onClearError={() => setErrorBanner(null)}
           traces={traces}
           totalDurationMs={result?.processing_time_ms}
+          selectedLanguage={activeLanguage}
+          onLanguageChange={setActiveLanguage}
         />
 
         {/* Post-Analysis Telemetry Scope: Results -> Safeguards -> Footer */}
@@ -442,6 +471,13 @@ export default function HomePage() {
           {result && (
             <ResultsDashboard
               result={result}
+              activeLanguage={activeLanguage}
+              onLanguageChange={setActiveLanguage}
+              onResultTranslated={(translated) => {
+                setResult(translated);
+                setActiveLanguage(resolveLanguageCode(translated.language));
+                setValidationRefreshTick((n) => n + 1);
+              }}
               chatMessages={chatMessages}
               chatInput={chatInput}
               isChatStreaming={isChatStreaming}
@@ -452,6 +488,11 @@ export default function HomePage() {
               onClearChat={handleClearChat}
             />
           )}
+
+          <ValidationScorecard
+            variant="section"
+            refreshTrigger={validationRefreshTick}
+          />
 
           <SafeguardsGrid />
 
@@ -468,7 +509,9 @@ export default function HomePage() {
           className="no-print fixed bottom-6 right-6 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-primary px-5 text-[14px] font-medium text-on-primary shadow-lg transition-all hover:bg-primary-active cursor-pointer"
         >
           <MessageSquare size={16} strokeWidth={1.8} />
-          <span>Ask Gemini Assistant</span>
+          <span data-lang={activeLanguage}>
+            {getUiLabels(activeLanguage).reportAssistant}
+          </span>
           {chatMessages.length > 0 && (
             <span className="rounded-full bg-surface-card/15 px-2 py-0.5 font-mono text-[11px] text-on-primary">
               {chatMessages.length}
@@ -485,6 +528,7 @@ export default function HomePage() {
         >
           <ReportGeminiChat
             result={result}
+            activeLanguage={activeLanguage}
             messages={chatMessages}
             input={chatInput}
             isStreaming={isChatStreaming}

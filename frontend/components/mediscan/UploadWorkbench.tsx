@@ -3,7 +3,9 @@
 import React, { useRef, useState } from 'react';
 import { Upload, FileText, X, AlertCircle, ShieldAlert, Loader2, ArrowRight } from 'lucide-react';
 import type { AgentTraceStep, SampleReport } from '@/lib/api/mediscan';
+import { getUiLabels, type SupportedLanguageCode } from '@/lib/config/languages';
 import { AgentTraceWaterfall } from './AgentTraceWaterfall';
+import { LanguageSelector } from './LanguageSelector';
 
 export interface WorkbenchErrorBanner {
   title: string;
@@ -30,6 +32,8 @@ interface UploadWorkbenchProps {
   onClearError: () => void;
   traces: AgentTraceStep[];
   totalDurationMs?: number;
+  selectedLanguage: SupportedLanguageCode;
+  onLanguageChange: (language: SupportedLanguageCode) => void;
 }
 
 const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt'];
@@ -76,10 +80,13 @@ export function UploadWorkbench({
   onClearError,
   traces,
   totalDurationMs,
+  selectedLanguage,
+  onLanguageChange,
 }: UploadWorkbenchProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const labels = getUiLabels(selectedLanguage);
 
   const validateFile = (file: File | undefined | null) => {
     setLocalError(null);
@@ -134,6 +141,35 @@ export function UploadWorkbench({
       fileInputRef.current.click();
     }
   };
+
+  const renderAnalysisActions = () => (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <LanguageSelector
+        value={selectedLanguage}
+        onChange={onLanguageChange}
+        disabled={isProcessing}
+        align="right"
+      />
+      <button
+        type="button"
+        onClick={onRunAnalysis}
+        disabled={!canRun}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
+      >
+        {isProcessing ? (
+          <>
+            <Loader2 size={15} className="animate-spin" />
+            <span data-lang={selectedLanguage}>{labels.analyzing}</span>
+          </>
+        ) : (
+          <>
+            <span data-lang={selectedLanguage}>{labels.runAnalysis}</span>
+            <ArrowRight size={15} />
+          </>
+        )}
+      </button>
+    </div>
+  );
 
   return (
     <section id="workbench" className="py-16 sm:py-24">
@@ -210,38 +246,50 @@ export function UploadWorkbench({
                 {inputMode === 'file' ? (
                   <div className="mt-5">
                     {!selectedFile ? (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => fileInputRef.current?.click()}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
+                      <>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => fileInputRef.current?.click()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              fileInputRef.current?.click();
+                            }
+                          }}
+                          onDragOver={(e) => {
                             e.preventDefault();
-                            fileInputRef.current?.click();
-                          }
-                        }}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDragging(true);
-                        }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={handleDrop}
-                        className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${
-                          isDragging
-                            ? 'border-primary bg-surface-strong/60'
-                            : 'border-hairline-strong bg-canvas-soft hover:border-muted'
-                        }`}
-                      >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-strong text-ink">
-                          <Upload size={18} strokeWidth={1.6} />
+                            setIsDragging(true);
+                          }}
+                          onDragLeave={() => setIsDragging(false)}
+                          onDrop={handleDrop}
+                          className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${
+                            isDragging
+                              ? 'border-primary bg-surface-strong/60'
+                              : 'border-hairline-strong bg-canvas-soft hover:border-muted'
+                          }`}
+                        >
+                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-strong text-ink">
+                            <Upload size={18} strokeWidth={1.6} />
+                          </div>
+                          <p className="mt-4 text-[15px] font-medium text-ink">
+                            Drop a medical report here, or browse
+                          </p>
+                          <p className="caption mt-1 text-muted">
+                            PDF, PNG, JPG, WEBP, or TXT · Up to 40 MB
+                          </p>
                         </div>
-                        <p className="mt-4 text-[15px] font-medium text-ink">
-                          Drop a medical report here, or browse
-                        </p>
-                        <p className="caption mt-1 text-muted">
-                          PDF, PNG, JPG, WEBP, or TXT · Up to 40 MB
-                        </p>
-                      </div>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                          <span
+                            data-lang={selectedLanguage}
+                            className="text-[12px] font-medium text-muted"
+                          >
+                            {labels.outputLanguage}
+                          </span>
+                          {renderAnalysisActions()}
+                        </div>
+                      </>
                     ) : (
                       <div className="rounded-xl border border-hairline bg-canvas-soft p-5">
                         <div className="flex items-start justify-between gap-3">
@@ -285,24 +333,7 @@ export function UploadWorkbench({
                           >
                             Choose another file
                           </button>
-                          <button
-                            type="button"
-                            onClick={onRunAnalysis}
-                            disabled={!canRun}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
-                          >
-                            {isProcessing ? (
-                              <>
-                                <Loader2 size={15} className="animate-spin" />
-                                <span>Analyzing…</span>
-                              </>
-                            ) : (
-                              <>
-                                <span>Run Analysis</span>
-                                <ArrowRight size={15} />
-                              </>
-                            )}
-                          </button>
+                          {renderAnalysisActions()}
                         </div>
                       </div>
                     )}
@@ -319,28 +350,11 @@ export function UploadWorkbench({
                       placeholder="Paste lab report text here (e.g., Hemoglobin 8.4 g/dL, Reference Range 13.0 - 17.0 g/dL)..."
                       className="w-full rounded-lg border border-hairline-strong bg-surface-card p-3.5 font-mono text-[13px] leading-relaxed text-ink placeholder:text-muted-soft focus:border-2 focus:border-ink focus:outline-none"
                     />
-                    <div className="mt-3 flex items-center justify-between">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                       <span className="font-mono text-[12px] text-muted">
                         {pastedText.trim().length} characters
                       </span>
-                      <button
-                        type="button"
-                        onClick={onRunAnalysis}
-                        disabled={!canRun}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
-                      >
-                        {isProcessing ? (
-                          <>
-                            <Loader2 size={15} className="animate-spin" />
-                            <span>Analyzing…</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Run Analysis</span>
-                            <ArrowRight size={15} />
-                          </>
-                        )}
-                      </button>
+                      {renderAnalysisActions()}
                     </div>
                   </div>
                 )}
@@ -440,7 +454,36 @@ export function UploadWorkbench({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {samples.map((sample) => {
                     const isActiveSample = activeSampleId === sample.id && isProcessing;
-                    return (
+                    const renderAnalysisActions = () => (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <LanguageSelector
+        value={selectedLanguage}
+        onChange={onLanguageChange}
+        disabled={isProcessing}
+        align="right"
+      />
+      <button
+        type="button"
+        onClick={onRunAnalysis}
+        disabled={!canRun}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
+      >
+        {isProcessing ? (
+          <>
+            <Loader2 size={15} className="animate-spin" />
+            <span data-lang={selectedLanguage}>{labels.analyzing}</span>
+          </>
+        ) : (
+          <>
+            <span data-lang={selectedLanguage}>{labels.runAnalysis}</span>
+            <ArrowRight size={15} />
+          </>
+        )}
+      </button>
+    </div>
+  );
+
+  return (
                       <button
                         key={sample.id}
                         type="button"

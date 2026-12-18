@@ -9,7 +9,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import * as analyzeController from '../controllers/analyze.controller.js';
-import { analysisLimiter } from '../middleware/rateLimiter.middleware.js';
+import { analysisLimiter, generalLimiter } from '../middleware/rateLimiter.middleware.js';
 import { validateFileId } from '../middleware/security.middleware.js';
 import { createAuditLogger } from '../middleware/audit.middleware.js';
 
@@ -64,6 +64,7 @@ const validateAnalyzeInput = (req, res, next) => {
 };
 
 router.get('/samples', analyzeController.getSamples);
+router.post('/translate', generalLimiter, analyzeController.translateAnalysis);
 router.post('/', analysisLimiter, optionalUpload, validateAnalyzeInput, createAuditLogger, analyzeController.analyzeReport);
 router.get('/:fileId', validateFileId, analyzeController.getResults);
 

@@ -12,6 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { v4 as uuidv4 } from 'uuid';
 import { runAnalysis } from '../agents/orchestrator.agent.js';
 import { ReportService, AnalysisService } from '../services/database.service.js';
+import { resolveLanguage } from '../config/languages.js';
+import { translateAnalysisResult } from '../services/translation.service.js';
+import { recordValidationEvent } from './feedback.controller.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,8 +63,10 @@ export async function getSamples(req, res) {
 
 export async function analyzeReport(req, res) {
   let ephemeralFilePath = null;
+  const pipelineStartMs = Date.now();
+  const language = resolveLanguage(req.body?.language);
+  let activeFileId = req.body?.fileId;
   try {
-    let activeFileId = req.body?.fileId;
     let uploadRecord = null;
     let pendingReportData = null;
     let targetFilePath = null;
@@ -122,7 +127,20 @@ export async function analyzeReport(req, res) {
       targetFileType = uploadRecord.fileType;
     }
 
-    const result = await runAnalysis(targetFilePath, targetFileType, activeFileId);
+    const result = await runAnalysis(targetFilePath, targetFileType, activeFileId, language);
+
+    try {
+      recordValidationEvent({
+        category: 'valid_lab_reports',
+        passed: true,
+        latencyMs: result.processing_time_ms ?? (Date.now() - pipelineStartMs),
+        language: result.language || language.code,
+        piiRedactedCount: result.pii_redacted_count || 0,
+        fileId: activeFileId,
+        detail: `${result.report_type || 'Medical Report'} analyzed (${result.language || language.code})`,
+        source: 'analyze'
+      });
+    } catch (_) {}
 
     // Only persist validated medical reports to Prisma (never rejected 422 uploads)
     if (pendingReportData) {
@@ -150,7 +168,8 @@ export async function analyzeReport(req, res) {
       success: true,
       isMedicalReport: true,
       isValidMedicalReport: true,
-      ...result
+      ...result,
+      language: result.language || language.code
     });
 
   } catch (err) {
@@ -158,6 +177,18 @@ export async function analyzeReport(req, res) {
 
     if (msg.startsWith('MEDICAL_VALIDATION_FAILED:') || err.code === 'INVALID_MEDICAL_CONTENT') {
       const cleanReason = err.rejectionReason || msg.replace('MEDICAL_VALIDATION_FAILED:', '').trim();
+      try {
+        recordValidationEvent({
+          category: 'non_medical_gatekeeper',
+          passed: true,
+          latencyMs: Date.now() - pipelineStartMs,
+          language: language.code,
+          piiRedactedCount: 0,
+          fileId: typeof activeFileId === 'string' ? activeFileId : null,
+          detail: `Blocked ${err.detectedDocumentCategory || 'Non-Medical Document'} (HTTP 422)`,
+          source: 'gatekeeper'
+        });
+      } catch (_) {}
       return res.status(422).json({
         success: false,
         isValidMedicalReport: false,
@@ -223,6 +254,110 @@ export async function analyzeReport(req, res) {
     if (ephemeralFilePath && fs.existsSync(ephemeralFilePath)) {
       try { fs.unlinkSync(ephemeralFilePath); } catch (_) {}
     }
+  }
+}
+
+export async function translateAnalysis(req, res) {
+  try {
+    const { analysisResult, targetLanguage } = req.body || {};
+
+    if (!analysisResult || typeof analysisResult !== 'object' || Array.isArray(analysisResult)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid analysisResult',
+        message: 'A valid analysisResult object is required for translation.',
+        code: 'INVALID_ANALYSIS_RESULT'
+      });
+    }
+
+    const hasTargetLang =
+      (typeof targetLanguage === 'string' && targetLanguage.trim().length > 0) ||
+      (targetLanguage && typeof targetLanguage === 'object' && typeof targetLanguage.code === 'string' && targetLanguage.code.trim().length > 0);
+
+    if (!hasTargetLang) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing targetLanguage',
+        message: 'targetLanguage is required (e.g., "te", "hi", "ta").',
+        code: 'MISSING_TARGET_LANGUAGE'
+      });
+    }
+
+    const resolvedTarget = resolveLanguage(targetLanguage);
+    const resolvedSource = resolveLanguage(analysisResult.language || 'en');
+    const startMs = Date.now();
+
+    const translated = await translateAnalysisResult(analysisResult, resolvedTarget);
+    const elapsedMs = Math.max(1, Date.now() - startMs);
+
+    if (resolvedTarget.code !== resolvedSource.code) {
+      try {
+        recordValidationEvent({
+          category: 'multilingual_switch',
+          passed: true,
+          latencyMs: elapsedMs,
+          language: resolvedTarget.code,
+          fileId: typeof analysisResult.fileId === 'string' ? analysisResult.fileId : null,
+          detail: `Translated ${resolvedSource.code} -> ${resolvedTarget.code} in ${elapsedMs} ms`,
+          source: 'translate'
+        });
+      } catch (_) {}
+    }
+
+    return res.status(200).json({
+      success: true,
+      ...translated
+    });
+  } catch (err) {
+    const msg = err.message || '';
+    if (err.status === 400 || msg.startsWith('TRANSLATION_INVALID_INPUT:')) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid translation request',
+        message: err.message,
+        code: err.code || 'INVALID_TRANSLATION_INPUT'
+      });
+    }
+    if (msg.startsWith('GEMINI_AUTH_ERROR:')) {
+      return res.status(500).json({
+        success: false,
+        error: 'AI configuration error',
+        message: 'Google Gemini API key is invalid or not configured. Please check the server configuration.',
+        code: 'AI_CONFIG_ERROR'
+      });
+    }
+    if (msg.startsWith('GEMINI_QUOTA_EXCEEDED:')) {
+      return res.status(429).json({
+        success: false,
+        error: 'AI quota exceeded',
+        message: 'Google Gemini API usage limit reached. Please try again later.',
+        code: 'AI_QUOTA_EXCEEDED'
+      });
+    }
+    if (msg.startsWith('GEMINI_SAFETY_BLOCK:')) {
+      return res.status(422).json({
+        success: false,
+        error: 'Content safety filter triggered',
+        message: 'Translation was flagged by the AI safety system.',
+        code: 'SAFETY_BLOCK'
+      });
+    }
+    if (msg.startsWith('GEMINI_FAILED:') || msg.startsWith('GEMINI_PARSE_FAILED:')) {
+      return res.status(503).json({
+        success: false,
+        error: 'Translation temporarily unavailable',
+        message: 'Google Gemini could not translate your report right now. Please try again.',
+        code: 'AI_UNAVAILABLE'
+      });
+    }
+
+    console.error('[Analyze Controller] Translation error:', err.stack);
+    return res.status(500).json({
+      success: false,
+      error: 'Translation failed',
+      message: 'An unexpected error occurred while translating the report.',
+      code: 'TRANSLATION_ERROR'
+    });
   }
 }
 

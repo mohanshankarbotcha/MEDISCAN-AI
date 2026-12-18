@@ -250,3 +250,78 @@ nextjs-portal,
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Multilingual Indic Typography & [data-lang] Scoping */
+[data-lang='en'] {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+}
+
+[data-lang='te'] {
+  font-family: var(--font-noto-telugu), 'Noto Sans Telugu', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='hi'],
+[data-lang='mr'] {
+  font-family: var(--font-noto-devanagari), 'Noto Sans Devanagari', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='ta'] {
+  font-family: var(--font-noto-tamil), 'Noto Sans Tamil', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='kn'] {
+  font-family: var(--font-noto-kannada), 'Noto Sans Kannada', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='ml'] {
+  font-family: var(--font-noto-malayalam), 'Noto Sans Malayalam', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='bn'] {
+  font-family: var(--font-noto-bengali), 'Noto Sans Bengali', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='gu'] {
+  font-family: var(--font-noto-gujarati), 'Noto Sans Gujarati', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang='pa'] {
+  font-family: var(--font-noto-gurmukhi), 'Noto Sans Gurmukhi', var(--font-sans), sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+/* Preserve relaxed Indic line-height without clipping tall vowel marks (matras/ottulu) */
+[data-lang]:not([data-lang='en']) .display-lg,
+[data-lang]:not([data-lang='en']) .display-md,
+[data-lang]:not([data-lang='en']) .display-sm,
+[data-lang]:not([data-lang='en']) .title-md,
+[data-lang]:not([data-lang='en']) .title-sm,
+[data-lang]:not([data-lang='en']) .body-md,
+[data-lang]:not([data-lang='en']) .body-sm,
+[data-lang]:not([data-lang='en']) .caption {
+  font-family: inherit;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+[data-lang]:not([data-lang='en']) .caption-uppercase {
+  font-family: inherit;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}

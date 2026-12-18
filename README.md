@@ -70,25 +70,62 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 
 ## System Architecture
 
-```mermaid
-graph TD
-    User([User]) --> Frontend[Next.js Frontend]
-    Frontend --> Backend[Node.js Express Backend]
-    
-    subgraph Processing Layer
-        Backend --> OCR[OCR Engine: Tesseract.js / pdf-parse]
-        Backend --> AI[AI Engine: Google Gemini]
-        OCR --> AI
-    end
-    
-    subgraph Data Layer
-        Backend --> DB[(PostgreSQL/SQLite Database)]
-        Backend --> Storage[Local/Cloud Storage]
-    end
-    
-    AI --> Results[Clinical Insights & Metrics]
-    Results --> Backend
-    Backend --> Frontend
+**Live Deployment:** https://mediscan-ai-fcfn.vercel.app/  
+**Repository:** https://github.com/mohanshankarbotcha/MEDISCAN-AI.git  
+**Event:** HackWithAditya 2026 (Team MediScan AI — Aditya Degree College, Rajahmundry)
+
+### 1. High-Level Multi-Service Architecture
+
+MediScan AI runs as a **decoupled full-stack multi-service application** hosted under a single Vercel domain with same-origin `/api/*` routing, zero-retention PII scrubbing, 10-language native localization, and a dual-layer conversational voice engine.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│                     FRONTEND (Next.js / React / TS)                      │
+│  • Editorial UI (EB Garamond + Inter + Indic Noto Sans fonts)            │
+│  • 3D DNA Double-Helix & Risk-Reactive Heart ECG Canvas (60fps)          │
+│  • Upload Workbench (PDF / Image / Text / Sample Presets)                │
+│  • 10-Language Selector Pill + Audio Cache (Map: v2:lang:hash)           │
+│  • useGeminiVoice Hook (Web Speech API In + Audio / SpeechSynthesis Out) │
+│  • Real-Time SSE Streaming Chat Drawer (ReportGeminiChat)                │
+└───────────────────────────────────┬──────────────────────────────────────┘
+                                    │ Same-Origin HTTPS (/api/*)
+┌───────────────────────────────────▼──────────────────────────────────────┐
+│                  BACKEND (Node.js / Express Serverless)                  │
+│                                                                          │
+│  1. POST /api/analyze ──────────► 7-Agent Sequential Pipeline            │
+│     • OrchestratorAgent           (Latency trace & fail-fast guardrails) │
+│     • ReportProcessingAgent       (pdf-parse / Sharp / Tesseract.js OCR  │
+│                                    + Gemini Vision Non-Medical Gatekeeper│
+│                                    -> blocks non-medical files HTTP 422) │
+│     • DataPrivacyAgent            (Local regex PII redaction pre-LLM)    │
+│     • MedicalAnalysisAgent        (Biomarker + exact lab range parsing)  │
+│     • RiskAssessmentAgent         (0–100 anomaly score & Low/Med/High)   │
+│     • RecommendationAgent       (Plain guidance, questions, INR costs) │
+│     • AuditAgent                  (Traceability & decision-support note) │
+│                                                                          │
+│  2. POST /api/analyze/translate ► Fast Post-Analysis Language Switching  │
+│     • Re-localizes cached JSON across 10 languages without re-running OCR│
+│                                                                          │
+│  3. POST /api/chat ─────────────► Grounded SSE Streaming Copilot         │
+│     • Uses Gemini 2.5 Flash strictly grounded in PII-scrubbed report     │
+│     • voiceMode=true emits natural 2–3 spoken sentences (వాడుక భాష)     │
+│                                                                          │
+│  4. POST /api/voice/speak ──────► Expressive Conversational TTS Layer    │
+│     • Primary: ElevenLabs API (Multilingual v2 for Telugu/Indic,         │
+│       Flash v2.5 fallback for ultra-low latency & lower credit usage)    │
+│     • Secondary Fallback: Browser window.speechSynthesis (locale-aware)  │
+└──────────────────────────────────────────────────────────────────────────┘
+                                    │
+          ┌─────────────────────────┴──────────────────────────┐
+          ▼                                                    ▼
+┌──────────────────────┐                            ┌──────────────────────┐
+│ Google Gemini 2.5    │                            │ ElevenLabs TTS API   │
+│ Flash API            │                            │ • Multilingual v2    │
+│ • Vision Gatekeeper  │                            │ • Flash v2.5         │
+│ • Structured JSON    │                            │ • audio/mpeg stream  │
+│ • 10-Lang Reasoning  │                            │   (50% lower credit  │
+│ • SSE Streaming Chat │                            │    on Flash v2.5)    │
+└──────────────────────┘                            └──────────────────────┘
 ```
 
 ## Multi-Agent Architecture

@@ -1,29 +1,173 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Check, Copy, Info } from 'lucide-react';
-import type { AnalysisResponse, ChatMessage } from '@/lib/api/mediscan';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  Info,
+  Loader2,
+  Printer,
+  Square,
+  Volume2,
+} from 'lucide-react';
+import {
+  translateAnalysis,
+  type AnalysisResponse,
+  type ChatMessage,
+} from '@/lib/api/mediscan';
+import { useGeminiVoice } from '@/hooks/useGeminiVoice';
 import { parseBiomarkers } from '@/lib/biomarkers';
+import {
+  getUiLabels,
+  resolveLanguageCode,
+  type SupportedLanguageCode,
+} from '@/lib/config/languages';
 import { BiomarkerRangeBar } from './BiomarkerRangeBar';
 import { StructuredDataViewer } from './StructuredDataViewer';
 import { ReportGeminiChat } from './ReportGeminiChat';
+import { LanguageSelector } from './LanguageSelector';
+import { FeedbackWidget } from './FeedbackWidget';
 
 interface ResultsDashboardProps {
   result: AnalysisResponse;
+  activeLanguage?: SupportedLanguageCode;
+  onLanguageChange?: (language: SupportedLanguageCode) => void;
+  onResultTranslated?: (translated: AnalysisResponse) => void;
   chatMessages: ChatMessage[];
   chatInput: string;
   isChatStreaming: boolean;
   chatError: string | null;
   onChatInputChange: (val: string) => void;
-  onSendChatMessage: (text?: string) => void;
+  onSendChatMessage: (text?: string, options?: { voiceMode?: boolean }) => void;
   onStopChatStreaming: () => void;
   onClearChat: () => void;
 }
 
 type BiomarkerFilter = 'all' | 'flagged' | 'normal';
 
+function stripMarkdownForSpeech(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[`*_~#]+/g, '')
+    .replace(/^\s*[-•*]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function truncateForSpeech(text: string, maxChars = 980): string {
+  const cleaned = text.trim();
+  if (cleaned.length <= maxChars) return cleaned;
+
+  const sliced = cleaned.slice(0, maxChars);
+  const lastSentenceEnd = Math.max(
+    sliced.lastIndexOf('. '),
+    sliced.lastIndexOf('! '),
+    sliced.lastIndexOf('? '),
+    sliced.lastIndexOf('। ')
+  );
+  if (lastSentenceEnd >= maxChars * 0.5) {
+    return sliced.slice(0, lastSentenceEnd + 1).trim();
+  }
+  const lastSpace = sliced.lastIndexOf(' ');
+  if (lastSpace >= maxChars * 0.5) {
+    return sliced.slice(0, lastSpace).trim();
+  }
+  return sliced.trim();
+}
+
+function ensureSentence(text: string): string {
+  const cleaned = text.trim();
+  if (!cleaned) return '';
+  return /[.!?।]$/.test(cleaned) ? cleaned : `${cleaned}.`;
+}
+
+function buildVoiceSummary(result: AnalysisResponse, language?: string): string {
+  const langCode = (language || result.language || 'en')
+    .toLowerCase()
+    .split(/[-_]/)[0];
+
+  const primaryFocus = stripMarkdownForSpeech(result.detected_condition || '')
+    .replace(/[.!?।]+$/g, '')
+    .trim();
+
+  const clinicalExplanation = stripMarkdownForSpeech(result.clinical_explanation || '');
+
+  const rawGuidance = (result.recommended_guidance || '').trim();
+  const topGuidance = rawGuidance
+    ? rawGuidance
+        .split(/\n+|(?<=[.!?।])\s+/)
+        .map((item) => stripMarkdownForSpeech(item))
+        .filter((item) => item.length > 0)
+        .slice(0, 2)
+        .join(' ')
+    : '';
+
+  if (!primaryFocus && !clinicalExplanation && !topGuidance) {
+    return '';
+  }
+
+  const parts: string[] = [];
+
+  if (langCode === 'en') {
+    parts.push(
+      primaryFocus
+        ? `Hi, I have reviewed your report. The main thing to look at is ${primaryFocus}.`
+        : 'Hi, I have reviewed your report.'
+    );
+    if (clinicalExplanation) {
+      parts.push(ensureSentence(clinicalExplanation));
+    }
+    if (topGuidance) {
+      parts.push(`A good next step is: ${ensureSentence(topGuidance)}`);
+    }
+  } else if (langCode === 'te') {
+    parts.push(
+      primaryFocus
+        ? `నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను. ముఖ్యంగా గమనించాల్సిన విషయం ${primaryFocus}.`
+        : 'నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను.'
+    );
+    if (clinicalExplanation) {
+      parts.push(ensureSentence(clinicalExplanation));
+    }
+    if (topGuidance) {
+      parts.push(`మీరు తీసుకోవాల్సిన చిన్న జాగ్రత్త ఏమిటంటే, ${ensureSentence(topGuidance)}`);
+    }
+  } else if (langCode === 'hi') {
+    parts.push(
+      primaryFocus
+        ? `नमस्ते, मैंने आपकी रिपोर्ट देख ली है। इसमें मुख्य ध्यान देने वाली बात है ${primaryFocus}.`
+        : 'नमस्ते, मैंने आपकी रिपोर्ट देख ली है।'
+    );
+    if (clinicalExplanation) {
+      parts.push(ensureSentence(clinicalExplanation));
+    }
+    if (topGuidance) {
+      parts.push(`आगे के लिए एक आसान सुझाव यह है: ${ensureSentence(topGuidance)}`);
+    }
+  } else {
+    if (primaryFocus) {
+      parts.push(ensureSentence(primaryFocus));
+    }
+    if (clinicalExplanation) {
+      parts.push(ensureSentence(clinicalExplanation));
+    }
+    if (topGuidance) {
+      parts.push(ensureSentence(topGuidance));
+    }
+  }
+
+  const combined = parts.join(' ').replace(/\s+/g, ' ').trim();
+  return truncateForSpeech(combined, 790);
+}
+
 export function ResultsDashboard({
   result,
+  activeLanguage,
+  onLanguageChange,
+  onResultTranslated,
   chatMessages,
   chatInput,
   isChatStreaming,
@@ -36,9 +180,94 @@ export function ResultsDashboard({
   const [filter, setFilter] = useState<BiomarkerFilter>('all');
   const [copiedQuestions, setCopiedQuestions] = useState(false);
 
+  const [internalLanguage, setInternalLanguage] = useState<SupportedLanguageCode>(() =>
+    resolveLanguageCode(result.language)
+  );
+  const [displayedResult, setDisplayedResult] = useState<AnalysisResponse>(result);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+
+  const translationCacheRef = useRef<Map<SupportedLanguageCode, AnalysisResponse>>(new Map());
+  const reportSignatureRef = useRef<string>('');
+  const activeRequestIdRef = useRef(0);
+
+  const {
+    isSynthesizing,
+    isSpeaking,
+    activeKey,
+    voiceError,
+    speak,
+    stopSpeaking,
+    clearError: clearVoiceError,
+  } = useGeminiVoice();
+
+  const activeVoiceKeyRef = useRef<string | null>(activeKey);
+  activeVoiceKeyRef.current = activeKey;
+
+  useEffect(() => {
+    const signature = [
+      result.fileId || '',
+      result.processing_time_ms ?? '',
+      result.risk_score,
+      result.condition_level,
+      result.scrub_report?.timestamp || '',
+    ].join('|');
+
+    const incomingLang = resolveLanguageCode(result.language);
+
+    if (signature !== reportSignatureRef.current) {
+      reportSignatureRef.current = signature;
+      activeRequestIdRef.current += 1;
+      setIsTranslating(false);
+      setTranslationError(null);
+      if (activeVoiceKeyRef.current === 'summary') {
+        stopSpeaking();
+      }
+      clearVoiceError();
+      const freshCache = new Map<SupportedLanguageCode, AnalysisResponse>();
+      freshCache.set(incomingLang, result);
+      translationCacheRef.current = freshCache;
+      setDisplayedResult(result);
+      setInternalLanguage(incomingLang);
+    } else {
+      translationCacheRef.current.set(incomingLang, result);
+      setDisplayedResult(result);
+    }
+  }, [result, stopSpeaking, clearVoiceError]);
+
+  const currentLanguage = activeLanguage ?? internalLanguage;
+  const labels = getUiLabels(currentLanguage);
+
+  const prevVoiceLanguageRef = useRef<SupportedLanguageCode>(currentLanguage);
+  useEffect(() => {
+    if (prevVoiceLanguageRef.current !== currentLanguage) {
+      prevVoiceLanguageRef.current = currentLanguage;
+      if (activeVoiceKeyRef.current === 'summary') {
+        stopSpeaking();
+      }
+    }
+  }, [currentLanguage, stopSpeaking]);
+
+  const isSummarySynthesizing = activeKey === 'summary' && isSynthesizing;
+  const isSummarySpeaking = activeKey === 'summary' && isSpeaking;
+  const summaryTextPreview = useMemo(
+    () => buildVoiceSummary(displayedResult, currentLanguage),
+    [displayedResult, currentLanguage]
+  );
+
+  const handleToggleSummaryAudio = () => {
+    if (isSummarySynthesizing || isSummarySpeaking) {
+      stopSpeaking();
+      return;
+    }
+    if (!summaryTextPreview) return;
+    clearVoiceError();
+    void speak(summaryTextPreview, currentLanguage, { key: 'summary' });
+  };
+
   const parsedMetrics = useMemo(
-    () => parseBiomarkers(result.extracted_metrics),
-    [result.extracted_metrics]
+    () => parseBiomarkers(displayedResult.extracted_metrics),
+    [displayedResult.extracted_metrics]
   );
 
   const flaggedCount = useMemo(
@@ -53,16 +282,66 @@ export function ResultsDashboard({
   }, [parsedMetrics, filter]);
 
   const riskBadgeStyle =
-    result.condition_level === 'High'
+    displayedResult.condition_level === 'High'
       ? 'border-[#dc2626]/30 bg-[#dc2626]/10 text-[#dc2626]'
-      : result.condition_level === 'Medium'
+      : displayedResult.condition_level === 'Medium'
       ? 'border-[#d97706]/30 bg-[#d97706]/10 text-[#d97706]'
       : 'border-[#16a34a]/30 bg-[#16a34a]/10 text-[#16a34a]';
 
   const piiCount =
-    result.pii_redacted_count ?? result.scrub_report?.totalRedactions ?? 0;
+    displayedResult.pii_redacted_count ?? displayedResult.scrub_report?.totalRedactions ?? 0;
 
-  const questions = result.doctor_questions || [];
+  const questions = displayedResult.doctor_questions || [];
+
+  const handleLanguageSwitch = async (nextLangRaw: SupportedLanguageCode) => {
+    const nextLang = resolveLanguageCode(nextLangRaw);
+    const displayedLang = resolveLanguageCode(displayedResult.language);
+    if (nextLang === currentLanguage && displayedLang === nextLang) {
+      return;
+    }
+
+    setTranslationError(null);
+    if (activeVoiceKeyRef.current === 'summary') {
+      stopSpeaking();
+    }
+    clearVoiceError();
+
+    const cached = translationCacheRef.current.get(nextLang);
+    if (cached) {
+      setInternalLanguage(nextLang);
+      setDisplayedResult(cached);
+      onLanguageChange?.(nextLang);
+      onResultTranslated?.(cached);
+      return;
+    }
+
+    const requestId = ++activeRequestIdRef.current;
+    setIsTranslating(true);
+    try {
+      const translated = await translateAnalysis(displayedResult, nextLang);
+      if (activeRequestIdRef.current !== requestId) return;
+
+      const resolvedTarget = resolveLanguageCode(translated.language ?? nextLang);
+      const normalizedTranslated: AnalysisResponse = {
+        ...translated,
+        language: resolvedTarget,
+      };
+      translationCacheRef.current.set(resolvedTarget, normalizedTranslated);
+      setInternalLanguage(resolvedTarget);
+      setDisplayedResult(normalizedTranslated);
+      onLanguageChange?.(resolvedTarget);
+      onResultTranslated?.(normalizedTranslated);
+    } catch (err: unknown) {
+      if (activeRequestIdRef.current !== requestId) return;
+      const message =
+        err instanceof Error ? err.message : 'Unable to translate report right now.';
+      setTranslationError(message);
+    } finally {
+      if (activeRequestIdRef.current === requestId) {
+        setIsTranslating(false);
+      }
+    }
+  };
 
   const handleCopyQuestions = async () => {
     if (questions.length === 0) return;
@@ -77,38 +356,184 @@ export function ResultsDashboard({
     }
   };
 
+  const handleDownloadBrief = () => {
+    const briefMarkdown = [
+      `# MediScan AI — Clinical Summary (${currentLanguage})`,
+      ``,
+      `- **Report Type:** ${displayedResult.report_type || 'Clinical Report'}`,
+      `- **Primary Focus:** ${displayedResult.detected_condition}`,
+      `- **Risk Stratification:** ${displayedResult.condition_level} (${displayedResult.risk_score}/100)`,
+      ``,
+      `## ${labels.clinicalExplanation}`,
+      displayedResult.clinical_explanation,
+      ``,
+      `## ${labels.recommendedGuidance}`,
+      displayedResult.recommended_guidance,
+      ``,
+      `## ${labels.doctorQuestions}`,
+      ...questions.map((q, i) => `${i + 1}. ${q}`),
+      ``,
+      `## ${labels.estimatedCost}`,
+      displayedResult.estimated_cost,
+      ``,
+      `## Extracted Biomarkers`,
+      ...Object.entries(displayedResult.extracted_metrics || {}).map(([k, v]) => `- **${k}:** ${v}`),
+      ``,
+      `---`,
+      `*${labels.disclaimer}*`,
+    ].join('\n');
+
+    const blob = new Blob([briefMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mediscan-summary-${displayedResult.fileId?.slice(0, 8) || 'report'}-${currentLanguage}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <section id="results" className="relative z-10 border-t border-hairline bg-canvas-soft/75 py-16 sm:py-24">
+    <section
+      id="results"
+      data-lang={currentLanguage}
+      className="relative z-10 border-t border-hairline bg-canvas-soft/75 py-16 sm:py-24"
+    >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <span className="caption-uppercase text-muted">GENERATED HEALTH INSIGHTS</span>
             <h2 className="display-lg mt-2 text-ink">
-              Clinical findings &amp; <em className="font-light italic">biomarker profile.</em>
+              {currentLanguage === 'en' ? (
+                <>
+                  Clinical findings &amp; <em className="font-light italic">biomarker profile.</em>
+                </>
+              ) : (
+                labels.clinicalFindingsHeading
+              )}
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-surface-strong px-3.5 py-1.5 font-mono text-[12px] text-ink">
-              {result.report_type || 'Medical Report'}
+              {displayedResult.report_type || 'Medical Report'}
             </span>
-            {result.processing_time_ms && (
+            {displayedResult.processing_time_ms && (
               <span className="rounded-full border border-hairline bg-surface-card px-3.5 py-1.5 font-mono text-[12px] text-muted">
-                {(result.processing_time_ms / 1000).toFixed(2)}s
+                {(displayedResult.processing_time_ms / 1000).toFixed(2)}s
               </span>
             )}
+            <button
+              type="button"
+              onClick={handleDownloadBrief}
+              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
+              title="Download Summary (.md)"
+            >
+              <Download size={14} />
+              <span>Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
+              title="Print Brief"
+            >
+              <Printer size={14} />
+              <span className="hidden sm:inline">Print</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleSummaryAudio}
+              disabled={!isSummarySynthesizing && !isSummarySpeaking && (!summaryTextPreview || isTranslating)}
+              aria-pressed={isSummarySpeaking || isSummarySynthesizing}
+              title={
+                isSummarySynthesizing
+                  ? 'Preparing audio… click to cancel'
+                  : isSummarySpeaking
+                  ? 'Stop summary audio'
+                  : 'Listen to plain-language summary'
+              }
+              className={`no-print inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                isSummarySpeaking || isSummarySynthesizing
+                  ? 'border-[#292524] bg-[#292524] text-[#ffffff] hover:bg-[#0c0a09]'
+                  : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
+              }`}
+            >
+              {isSummarySynthesizing ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Preparing…</span>
+                </>
+              ) : isSummarySpeaking ? (
+                <>
+                  <Square size={12} className="fill-current" />
+                  <span>Stop Audio</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 size={14} />
+                  <span>Listen to Summary</span>
+                </>
+              )}
+            </button>
+            <div className="no-print">
+              <LanguageSelector
+                value={currentLanguage}
+                onChange={handleLanguageSwitch}
+                isTranslating={isTranslating}
+                compact
+                align="right"
+              />
+            </div>
           </div>
         </div>
+
+        {translationError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#dc2626]/30 bg-[#ffffff] px-4 py-3 text-[13px] text-[#dc2626]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{translationError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTranslationError(null)}
+              className="text-[12px] font-medium text-[#292524] hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {voiceError && (
+          <div
+            role="alert"
+            className="no-print mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#dc2626]/30 bg-[#ffffff] px-4 py-3 text-[13px] text-[#dc2626]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{voiceError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={clearVoiceError}
+              className="text-[12px] font-medium text-[#292524] hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* 1. Top 4-Column Metric Strip */}
         <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-white/94 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           <div className="p-6">
-            <p className="caption-uppercase text-muted">DETECTED PRIMARY FOCUS</p>
-            <p className="display-sm mt-2 text-ink">{result.detected_condition}</p>
+            <p className="caption-uppercase text-muted">{labels.detectedPrimaryFocus}</p>
+            <p className="display-sm mt-2 text-ink">{displayedResult.detected_condition}</p>
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">OUT-OF-RANGE BIOMARKERS</p>
+            <p className="caption-uppercase text-muted">{labels.outOfRangeBiomarkers}</p>
             <p className="display-sm mt-2 text-ink">
               {flaggedCount} of {parsedMetrics.length}{' '}
               <span className="text-muted">Flagged</span>
@@ -116,19 +541,19 @@ export function ResultsDashboard({
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">RISK STRATIFICATION</p>
+            <p className="caption-uppercase text-muted">{labels.riskStratification}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
-              <span className="display-sm text-ink">{result.risk_score}/100</span>
+              <span className="display-sm text-ink">{displayedResult.risk_score}/100</span>
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-0.5 text-[12px] font-medium ${riskBadgeStyle}`}
               >
-                {result.condition_level}
+                {displayedResult.condition_level}
               </span>
             </div>
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">PII SCRUBBED</p>
+            <p className="caption-uppercase text-muted">{labels.piiScrubbed}</p>
             <p className="display-sm mt-2 text-ink">
               {piiCount > 0
                 ? `${piiCount} Identifier${piiCount === 1 ? '' : 's'} Redacted`
@@ -141,7 +566,7 @@ export function ResultsDashboard({
         <div className="mt-8 rounded-2xl border border-hairline bg-white/94 p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline-soft pb-4">
             <div>
-              <p className="caption-uppercase text-muted">BIOMARKER RANGE VISUALIZER</p>
+              <p className="caption-uppercase text-muted">{labels.biomarkerVisualizer}</p>
               <h3 className="title-md mt-1 text-ink">
                 Extracted laboratory values against reference bounds
               </h3>
@@ -150,11 +575,11 @@ export function ResultsDashboard({
             <div className="flex items-center gap-1.5">
               {(
                 [
-                  { id: 'all', label: `All (${parsedMetrics.length})` },
-                  { id: 'flagged', label: `Flagged (${flaggedCount})` },
+                  { id: 'all', label: `${labels.filterAll} (${parsedMetrics.length})` },
+                  { id: 'flagged', label: `${labels.filterFlagged} (${flaggedCount})` },
                   {
                     id: 'normal',
-                    label: `In Range (${parsedMetrics.length - flaggedCount})`,
+                    label: `${labels.filterInRange} (${parsedMetrics.length - flaggedCount})`,
                   },
                 ] as { id: BiomarkerFilter; label: string }[]
               ).map((pill) => (
@@ -191,28 +616,28 @@ export function ResultsDashboard({
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Card 1: Plain-Language Clinical Explanation */}
           <div className="editorial-card p-6 sm:p-8">
-            <span className="caption-uppercase text-muted">CLINICAL EXPLANATION</span>
+            <span className="caption-uppercase text-muted">{labels.clinicalExplanation}</span>
             <h3 className="title-md mt-2 text-ink">What these findings indicate</h3>
-            <p className="body-md mt-3 text-body">{result.clinical_explanation}</p>
-            {result.detection_reasoning && (
+            <p className="body-md mt-3 text-body">{displayedResult.clinical_explanation}</p>
+            {displayedResult.detection_reasoning && (
               <div className="mt-4 border-t border-hairline-soft pt-4">
                 <p className="caption-uppercase text-muted">DETECTION REASONING</p>
-                <p className="body-sm mt-1.5 text-muted">{result.detection_reasoning}</p>
+                <p className="body-sm mt-1.5 text-muted">{displayedResult.detection_reasoning}</p>
               </div>
             )}
           </div>
 
           {/* Card 2: Recommended Next Steps & Specialist Routing */}
           <div className="editorial-card p-6 sm:p-8">
-            <span className="caption-uppercase text-muted">NEXT STEPS &amp; SPECIALIST</span>
+            <span className="caption-uppercase text-muted">{labels.recommendedGuidance}</span>
             <h3 className="title-md mt-2 text-ink">Recommended guidance</h3>
-            <p className="body-md mt-3 text-body">{result.recommended_guidance}</p>
+            <p className="body-md mt-3 text-body">{displayedResult.recommended_guidance}</p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-hairline-soft pt-4">
               <span className="rounded-full bg-surface-strong px-3 py-1 font-mono text-[12px] text-ink">
-                Urgency: {result.condition_level}
+                Urgency: {displayedResult.condition_level}
               </span>
               <span className="rounded-full bg-surface-strong px-3 py-1 font-mono text-[12px] text-ink">
-                Risk Score: {result.risk_score}/100
+                Risk Score: {displayedResult.risk_score}/100
               </span>
             </div>
           </div>
@@ -222,7 +647,7 @@ export function ResultsDashboard({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="caption-uppercase text-muted">CONSULTATION PREP</span>
-                <h3 className="title-md mt-2 text-ink">Questions to ask your doctor</h3>
+                <h3 className="title-md mt-2 text-ink">{labels.doctorQuestions}</h3>
               </div>
               {questions.length > 0 && (
                 <button
@@ -231,7 +656,7 @@ export function ResultsDashboard({
                   className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 font-mono text-[12px] text-ink hover:border-hairline-strong cursor-pointer no-print"
                 >
                   {copiedQuestions ? <Check size={12} /> : <Copy size={12} />}
-                  <span>{copiedQuestions ? 'Copied' : 'Copy'}</span>
+                  <span>{copiedQuestions ? labels.copied : labels.copy}</span>
                 </button>
               )}
             </div>
@@ -258,33 +683,33 @@ export function ResultsDashboard({
                 <span className="caption-uppercase text-muted">
                   INDIA CONTEXT · ESTIMATE ONLY
                 </span>
-                <h3 className="title-md mt-2 text-ink">Estimated follow-up cost</h3>
+                <h3 className="title-md mt-2 text-ink">{labels.estimatedCost}</h3>
               </div>
               <span className="rounded-full bg-surface-strong px-2.5 py-1 font-mono text-[11px] text-muted">
                 INR (₹)
               </span>
             </div>
 
-            <p className="body-md mt-3 text-body">{result.estimated_cost}</p>
+            <p className="body-md mt-3 text-body">{displayedResult.estimated_cost}</p>
 
-            {result.cost_breakdown && (
+            {displayedResult.cost_breakdown && (
               <div className="mt-4 divide-y divide-hairline-soft border-t border-hairline-soft pt-2">
                 <div className="flex items-center justify-between py-2 text-[14px]">
                   <span className="text-muted">Specialist consultation</span>
                   <span className="font-mono font-medium text-ink">
-                    {result.cost_breakdown.consultation}
+                    {displayedResult.cost_breakdown.consultation}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 text-[14px]">
                   <span className="text-muted">Confirmatory lab tests</span>
                   <span className="font-mono font-medium text-ink">
-                    {result.cost_breakdown.confirmatory_tests}
+                    {displayedResult.cost_breakdown.confirmatory_tests}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 text-[14px]">
                   <span className="text-muted">Initial medication / follow-up</span>
                   <span className="font-mono font-medium text-ink">
-                    {result.cost_breakdown.follow_up_care}
+                    {displayedResult.cost_breakdown.follow_up_care}
                   </span>
                 </div>
               </div>
@@ -294,7 +719,8 @@ export function ResultsDashboard({
 
         {/* 4. Interactive Gemini Report Assistant (Inline) */}
         <ReportGeminiChat
-          result={result}
+          result={displayedResult}
+          activeLanguage={currentLanguage}
           messages={chatMessages}
           input={chatInput}
           isStreaming={isChatStreaming}
@@ -307,15 +733,29 @@ export function ResultsDashboard({
         />
 
         {/* 5. Structured Output / JSON Inspector */}
-        <StructuredDataViewer result={result} />
+        <StructuredDataViewer result={displayedResult} />
 
-        {/* 6. Mandatory Medical Disclaimer Banner */}
+        {/* 6. Post-Analysis User Feedback Loop */}
+        <FeedbackWidget
+          activeLanguage={currentLanguage}
+          reportType={displayedResult.report_type}
+          fileId={displayedResult.fileId}
+          className="mt-10 no-print"
+        />
+
+        {/* 7. Mandatory Medical Disclaimer Banner */}
         <div className="mt-10 flex items-start gap-3 rounded-xl border border-hairline bg-surface-strong px-5 py-4">
           <Info size={18} className="mt-0.5 shrink-0 text-body-strong" />
           <p className="body-sm text-body-strong">
-            <strong>Decision-Support Aid Only:</strong> MediScan AI translates medical
-            report terminology for educational understanding and does not provide a
-            medical diagnosis. Always review findings with a qualified physician.
+            {currentLanguage === 'en' ? (
+              <>
+                <strong>Decision-Support Aid Only:</strong> MediScan AI translates medical
+                report terminology for educational understanding and does not provide a
+                medical diagnosis. Always review findings with a qualified physician.
+              </>
+            ) : (
+              labels.disclaimer
+            )}
           </p>
         </div>
       </div>

@@ -11,6 +11,7 @@ frontend/out/
 frontend/dist/
 
 # Environment files with secrets
+.env
 backend/.env
 frontend/.env.local
 frontend/.env.production

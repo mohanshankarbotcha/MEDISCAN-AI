@@ -13,6 +13,18 @@ import { RiskAssessmentAgent } from './riskAssessment.agent.js';
 import { RecommendationAgent } from './recommendation.agent.js';
 import { AuditAgent } from './audit.agent.js';
 import { getModelName } from '../services/gemini.service.js';
+import { resolveLanguage } from '../config/languages.js';
+
+function normalizeOrchestratorLanguage(languageOrOptions) {
+  if (
+    languageOrOptions &&
+    typeof languageOrOptions === 'object' &&
+    'language' in languageOrOptions
+  ) {
+    return resolveLanguage(languageOrOptions.language);
+  }
+  return resolveLanguage(languageOrOptions);
+}
 
 export class OrchestratorAgent {
 
@@ -32,21 +44,24 @@ export class OrchestratorAgent {
    * @param {string} filePath - Absolute path to the uploaded file
    * @param {string} fileType - MIME type of the uploaded file
    * @param {string} fileId - Unique identifier for this upload
+   * @param {string | { code?: string } | { language?: string | { code?: string } }} [languageOrOptions='en'] - Target output language
    * @returns {Promise<object>} - Complete structured medical analysis result
    */
-  async orchestrate(filePath, fileType, fileId) {
+  async orchestrate(filePath, fileType, fileId, languageOrOptions = 'en') {
     const startTime = Date.now();
+    const language = normalizeOrchestratorLanguage(languageOrOptions);
     const context = {
       filePath,
       fileType,
       fileId,
+      language,
       startTime,
       agentLog: [],
       agentTraces: []
     };
 
     const initStart = Date.now();
-    this._log(context, 'Orchestrator initialized — starting pipeline');
+    this._log(context, `Orchestrator initialized — starting pipeline (language: ${language.code})`);
     context.agentTraces.push({
       id: 'orchestrator',
       name: 'OrchestratorAgent',
@@ -54,7 +69,7 @@ export class OrchestratorAgent {
       status: 'completed',
       startOffsetMs: 0,
       durationMs: Math.max(1, Date.now() - initStart),
-      detail: 'Pipeline initialized'
+      detail: `Pipeline initialized (${language.code})`
     });
 
     try {
@@ -166,11 +181,12 @@ export class OrchestratorAgent {
       this._log(context, `DataPrivacyAgent complete — ${privacyResult.scrubReport.totalRedactions} PII items redacted`);
 
       // STEP 3: Perform AI medical analysis on scrubbed text
-      this._log(context, 'Delegating to MedicalAnalysisAgent');
+      this._log(context, `Delegating to MedicalAnalysisAgent (language: ${context.language.code})`);
       const s3Start = Date.now();
       const analysisResult = await this.medicalAnalysisAgent.analyze(
         context.scrubbedText,
-        context.reportType
+        context.reportType,
+        context.language
       );
       context.rawAnalysis = analysisResult;
       const metricCount = analysisResult?.extracted_metrics ? Object.keys(analysisResult.extracted_metrics).length : 0;
@@ -181,7 +197,7 @@ export class OrchestratorAgent {
         status: 'completed',
         startOffsetMs: s3Start - startTime,
         durationMs: Math.max(1, Date.now() - s3Start),
-        detail: `${metricCount} biomarkers parsed via ${getModelName()}`
+        detail: `${metricCount} biomarkers parsed via ${getModelName()} (${context.language.code})`
       });
       this._log(context, `MedicalAnalysisAgent complete — condition: ${analysisResult.detected_condition}`);
 
@@ -205,12 +221,13 @@ export class OrchestratorAgent {
       this._log(context, `RiskAssessmentAgent complete — risk score: ${riskResult.risk_score}, level: ${riskResult.condition_level}`);
 
       // STEP 5: Generate patient recommendations
-      this._log(context, 'Delegating to RecommendationAgent');
+      this._log(context, `Delegating to RecommendationAgent (language: ${context.language.code})`);
       const s5Start = Date.now();
       const recommendResult = await this.recommendationAgent.recommend(
         context.rawAnalysis,
         context.riskResult,
-        context.reportType
+        context.reportType,
+        context.language
       );
       context.recommendations = recommendResult;
       context.agentTraces.push({
@@ -233,7 +250,7 @@ export class OrchestratorAgent {
         status: 'completed',
         startOffsetMs: s6Start - startTime,
         durationMs: 2,
-        detail: `Logged for ${fileId.slice(0, 8)}`
+        detail: `Logged for ${fileId.slice(0, 8)} · lang: ${context.language.code}`
       });
       this._log(context, `Orchestration complete in ${Date.now() - startTime}ms`);
 
@@ -243,6 +260,7 @@ export class OrchestratorAgent {
       this.auditAgent.logAnalysis({
         fileId,
         reportType: context.reportType,
+        language: context.language.code,
         riskScore: finalResult.risk_score,
         conditionLevel: finalResult.condition_level,
         processingTimeMs: finalResult.processing_time_ms,
@@ -283,6 +301,7 @@ export class OrchestratorAgent {
     return {
       isValidMedicalReport:  true,
       fileId:                context.fileId,
+      language:              context.language.code,
       detected_condition:    context.rawAnalysis.detected_condition,
       risk_score:            context.riskResult.risk_score,
       condition_level:       context.riskResult.condition_level,
@@ -315,7 +334,7 @@ export class OrchestratorAgent {
 }
 
 // Backwards-compatible function export for the controller
-export async function runAnalysis(filePath, fileType, fileId = 'unknown') {
+export async function runAnalysis(filePath, fileType, fileId = 'unknown', languageOrOptions = 'en') {
   const orchestrator = new OrchestratorAgent();
-  return orchestrator.orchestrate(filePath, fileType, fileId);
+  return orchestrator.orchestrate(filePath, fileType, fileId, languageOrOptions);
 }
