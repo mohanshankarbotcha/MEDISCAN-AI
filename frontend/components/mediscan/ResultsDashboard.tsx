@@ -84,6 +84,23 @@ function ensureSentence(text: string): string {
   return /[.!?।]$/.test(cleaned) ? cleaned : `${cleaned}.`;
 }
 
+function extractFirstSentence(text: string): string {
+  const cleaned = stripMarkdownForSpeech(text);
+  if (!cleaned) return '';
+
+  for (let i = 0; i < cleaned.length; i += 1) {
+    const ch = cleaned[i];
+    if (ch !== '.' && ch !== '!' && ch !== '?' && ch !== '।') continue;
+    const prev = i > 0 ? cleaned[i - 1] : '';
+    const next = i + 1 < cleaned.length ? cleaned[i + 1] : '';
+    if (ch === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+    if (next && !/\s/.test(next)) continue;
+    return cleaned.slice(0, i + 1).trim();
+  }
+
+  return cleaned;
+}
+
 function buildVoiceSummary(result: AnalysisResponse, language?: string): string {
   const langCode = (language || result.language || 'en')
     .toLowerCase()
@@ -109,6 +126,32 @@ function buildVoiceSummary(result: AnalysisResponse, language?: string): string 
     return '';
   }
 
+  if (langCode === 'te') {
+    const firstSentenceOfExplanation = extractFirstSentence(clinicalExplanation);
+    const shortTopGuidance = rawGuidance
+      ? rawGuidance
+          .split(/\n+|(?<=[.!?।])\s+/)
+          .map((item) => stripMarkdownForSpeech(item))
+          .find((item) => item.length > 0) || ''
+      : '';
+
+    const teParts: string[] = [
+      primaryFocus
+        ? `నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను. ముఖ్యంగా ${primaryFocus}.`
+        : 'నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను.',
+    ];
+    if (firstSentenceOfExplanation) {
+      teParts.push(ensureSentence(firstSentenceOfExplanation));
+    }
+    if (shortTopGuidance) {
+      teParts.push(`చిన్న జాగ్రత్తగా, ${ensureSentence(shortTopGuidance)}`);
+    }
+
+    const teCombined = teParts.join(' ').replace(/\s+/g, ' ').trim();
+    const teTrimmed = truncateForSpeech(teCombined, 279).replace(/[,;:\s]+$/, '').trim();
+    return teTrimmed ? ensureSentence(teTrimmed) : '';
+  }
+
   const parts: string[] = [];
 
   if (langCode === 'en') {
@@ -122,18 +165,6 @@ function buildVoiceSummary(result: AnalysisResponse, language?: string): string 
     }
     if (topGuidance) {
       parts.push(`A good next step is: ${ensureSentence(topGuidance)}`);
-    }
-  } else if (langCode === 'te') {
-    parts.push(
-      primaryFocus
-        ? `నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను. ముఖ్యంగా గమనించాల్సిన విషయం ${primaryFocus}.`
-        : 'నమస్కారం అండీ, మీ రిపోర్ట్ చూశాను.'
-    );
-    if (clinicalExplanation) {
-      parts.push(ensureSentence(clinicalExplanation));
-    }
-    if (topGuidance) {
-      parts.push(`మీరు తీసుకోవాల్సిన చిన్న జాగ్రత్త ఏమిటంటే, ${ensureSentence(topGuidance)}`);
     }
   } else if (langCode === 'hi') {
     parts.push(
