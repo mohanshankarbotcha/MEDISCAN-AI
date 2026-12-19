@@ -74,99 +74,218 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 **Repository:** https://github.com/mohanshankarbotcha/MEDISCAN-AI.git  
 **Event:** HackWithAditya 2026 (Team MediScan AI — Aditya Degree College, Rajahmundry)
 
-### 1. High-Level Multi-Service Architecture
+MediScan AI is a **decoupled full-stack multi-service platform** deployed under a single Vercel domain with same-origin `/api/*` routing (`vercel.json`). Every uploaded medical report passes through a **zero-retention PII scrubbing stage** and a **fail-fast non-medical gatekeeper** before reaching Google Gemini 2.5 Flash, is stored with full audit traceability via Prisma + SQLite, and can be read aloud across **10 Indian & English languages** using a **low-latency dual-route streaming voice engine**.
 
-MediScan AI runs as a **decoupled full-stack multi-service application** hosted under a single Vercel domain with same-origin `/api/*` routing, zero-retention PII scrubbing, 10-language native localization, and a dual-layer conversational voice engine.
+### 1. High-Level End-to-End Architecture
 
-```text
-┌──────────────────────────────────────────────────────────────────────────┐
-│                     FRONTEND (Next.js / React / TS)                      │
-│  • Editorial UI (EB Garamond + Inter + Indic Noto Sans fonts)            │
-│  • 3D DNA Double-Helix & Risk-Reactive Heart ECG Canvas (60fps)          │
-│  • Upload Workbench (PDF / Image / Text / Sample Presets)                │
-│  • 10-Language Selector Pill + Audio Cache (Map: v2:lang:hash)           │
-│  • useGeminiVoice Hook (Web Speech API In + Audio / SpeechSynthesis Out) │
-│  • Real-Time SSE Streaming Chat Drawer (ReportGeminiChat)                │
-└───────────────────────────────────┬──────────────────────────────────────┘
-                                    │ Same-Origin HTTPS (/api/*)
-┌───────────────────────────────────▼──────────────────────────────────────┐
-│                  BACKEND (Node.js / Express Serverless)                  │
-│                                                                          │
-│  1. POST /api/analyze ──────────► 7-Agent Sequential Pipeline            │
-│     • OrchestratorAgent           (Latency trace & fail-fast guardrails) │
-│     • ReportProcessingAgent       (pdf-parse / Sharp / Tesseract.js OCR  │
-│                                    + Gemini Vision Non-Medical Gatekeeper│
-│                                    -> blocks non-medical files HTTP 422) │
-│     • DataPrivacyAgent            (Local regex PII redaction pre-LLM)    │
-│     • MedicalAnalysisAgent        (Biomarker + exact lab range parsing)  │
-│     • RiskAssessmentAgent         (0–100 anomaly score & Low/Med/High)   │
-│     • RecommendationAgent       (Plain guidance, questions, INR costs) │
-│     • AuditAgent                  (Traceability & decision-support note) │
-│                                                                          │
-│  2. POST /api/analyze/translate ► Fast Post-Analysis Language Switching  │
-│     • Re-localizes cached JSON across 10 languages without re-running OCR│
-│                                                                          │
-│  3. POST /api/chat ─────────────► Grounded SSE Streaming Copilot         │
-│     • Uses Gemini 2.5 Flash strictly grounded in PII-scrubbed report     │
-│     • voiceMode=true emits natural 2–3 spoken sentences (వాడుక భాష)     │
-│                                                                          │
-│  4. POST /api/voice/speak ──────► Expressive Conversational TTS Layer    │
-│     • Primary: ElevenLabs API (Multilingual v2 for Telugu/Indic,         │
-│       Flash v2.5 fallback for ultra-low latency & lower credit usage)    │
-│     • Secondary Fallback: Browser window.speechSynthesis (locale-aware)  │
-└──────────────────────────────────────────────────────────────────────────┘
-                                    │
-          ┌─────────────────────────┴──────────────────────────┐
-          ▼                                                    ▼
-┌──────────────────────┐                            ┌──────────────────────┐
-│ Google Gemini 2.5    │                            │ ElevenLabs TTS API   │
-│ Flash API            │                            │ • Multilingual v2    │
-│ • Vision Gatekeeper  │                            │ • Flash v2.5         │
-│ • Structured JSON    │                            │ • audio/mpeg stream  │
-│ • 10-Lang Reasoning  │                            │   (50% lower credit  │
-│ • SSE Streaming Chat │                            │    on Flash v2.5)    │
-└──────────────────────┘                            └──────────────────────┘
+```mermaid
+flowchart LR
+    U["Patient / Evaluator Browser"] --> FE
+
+    subgraph FE["Frontend — Next.js 16 (React 19 + TS)"]
+        UI["Editorial UI & Bio-Visuals<br/>(DNA Helix, Heart ECG, Range Bars)"]
+        WB["Upload Workbench<br/>(PDF / PNG / JPG / WEBP / TXT / Presets)"]
+        LANG["10-Language Switcher<br/>(en, te, hi, ta, kn, ml, bn, mr, gu, pa)"]
+        CHAT_UI["SSE Copilot Drawer<br/>(ReportGeminiChat)"]
+        VOICE_HOOK["useGeminiVoice Hook<br/>(Chunk Prefetch + v3 LRU Cache + Native te-IN)"]
+    end
+
+    FE -- "Same-Origin HTTPS (/api/*)<br/>Next.js dev proxy / Vercel rewrite" --> BE
+
+    subgraph BE["Backend — Node.js / Express (ESM Serverless)"]
+        MW["Security & Guard Middleware<br/>(Helmet, CORS, Rate Limiter, Multer 40MB)"]
+        ANALYZE["POST /api/analyze<br/>7-Agent Orchestrator"]
+        TRANS["POST /api/analyze/translate<br/>Fast Cached Re-Localization"]
+        CHAT_API["POST /api/chat<br/>Grounded SSE Streaming"]
+        VOICE_API["POST /api/voice/speak<br/>Flash v2.5 Byte Stream"]
+        AUTH_FB["/api/auth · /api/feedback · /api/validation"]
+    end
+
+    BE --> ORCH["OrchestratorAgent<br/>(Latency Trace + Fail-Fast Control)"]
+    ORCH --> GEM["Google Gemini 2.5 Flash<br/>(Vision Gatekeeper, Structured JSON,<br/>10-Lang Reasoning, SSE Chat)"]
+    VOICE_API --> EL["ElevenLabs Streaming API<br/>(eleven_flash_v2_5 · mp3_22050_32)"]
+    BE --> DB[("SQLite + Prisma ORM<br/>(User, Report, AnalysisResult,<br/>Session, AuditLog)")]
+    VOICE_HOOK -- "Native te-IN voice<br/>(when available)" --> TTS_LOCAL["Browser SpeechSynthesis<br/>(0 ms lag · 0 credits)"]
 ```
 
-## Multi-Agent Architecture
+### 2. Core Request & Safety Flows
 
-Midiscanai uses a Multi-Agent AI system where specialized agents handle
-distinct responsibilities. All agents are coordinated by the Orchestrator.
+| Flow | Trigger | Execution Path | Output / Guarantee |
+|---|---|---|---|
+| **Report Analysis** | `POST /api/analyze` | Upload (`fileId`, raw `text`, or `multipart/form-data`) → `ReportProcessingAgent` → `DataPrivacyAgent` → `MedicalAnalysisAgent` → `RiskAssessmentAgent` → `RecommendationAgent` → `AuditAgent` | Structured JSON, biomarkers vs. exact lab ranges, risk score (`0–100`), consultation questions, INR cost estimates, `agent_traces`, `scrub_report` |
+| **Non-Medical Gatekeeper** | Non-clinical PDF/image/text | `ReportProcessingAgent` validates text & image content via Gemini Vision gatekeeper before any clinical agent runs | Fail-fast **HTTP `422 INVALID_MEDICAL_CONTENT`** (prevents hallucinations & wasted LLM tokens) |
+| **10-Language Switching** | `POST /api/analyze/translate` | Re-localizes the already extracted structured analysis JSON without re-running OCR or file parsing | Instant switching across `en`, `te`, `hi`, `ta`, `kn`, `ml`, `bn`, `mr`, `gu`, `pa` |
+| **Grounded AI Copilot** | `POST /api/chat` | Streams tokens via Server-Sent Events (SSE) strictly grounded in the PII-scrubbed report context; `voiceMode=true` returns concise spoken sentences | Real-time conversational answers with zero ungrounded speculation |
+| **Voice Summary Playback** | `Listen to Summary` button | Smart client router (`useGeminiVoice.ts`) chooses native `te-IN` SpeechSynthesis when available or streams `POST /api/voice/speak` (`eleven_flash_v2_5`) with background chunk prefetching | Sub-second streaming start, `0 ms` cached replays (`v3:` key), instant cancellation |
 
-### Total Agent Count: 7
+### 3. Seven-Agent Clinical Intelligence Pipeline
 
-### Agent Roster
+MediScan AI isolates every responsibility behind a single `OrchestratorAgent` coordinator. **No agent invokes another agent directly**; all state flows through the orchestrator's `context` object, which records millisecond latency (`agentTraces`) and redaction stats (`scrub_report`) for live display in `AgentTraceWaterfall.tsx`.
 
-| Agent Name | File | Responsibility |
-|---|---|---|
-| OrchestratorAgent | `backend/src/agents/orchestrator.agent.js` | Central coordinator for the entire AI analysis pipeline, delegating tasks in sequence and collecting results. |
-| ReportProcessingAgent | `backend/src/agents/reportProcessing.agent.js` | Handles file reading, text extraction, report type detection, and basic document validation. |
-| DataPrivacyAgent | `backend/src/agents/dataPrivacy.agent.js` | HIPAA-compliant PII scrubbing before any medical text is sent to an external AI API. |
-| MedicalAnalysisAgent | `backend/src/agents/medicalAnalysis.agent.js` | Calls the Google Gemini API with the scrubbed medical text and returns the raw structured analysis. |
-| RiskAssessmentAgent | `backend/src/agents/riskAssessment.agent.js` | Validates, corrects, and enhances risk scores and ensures condition levels are consistent. |
-| RecommendationAgent | `backend/src/agents/recommendation.agent.js` | Reviews medical analysis and risk results, generating/validating specific guidance and cost. |
-| AuditAgent | `backend/src/agents/audit.agent.js` | Records a detailed non-blocking audit trail for every analysis request to the database. |
-
-### Agent Communication Flow
-
-```
-Controller → OrchestratorAgent → ReportProcessingAgent
-                             → DataPrivacyAgent
-                             → MedicalAnalysisAgent
-                             → RiskAssessmentAgent
-                             → RecommendationAgent
-                             → AuditAgent
-                            ← Collects all results
-Controller ← Final structured result
+```mermaid
+flowchart TD
+    C["Express Controller<br/>(analyze.controller.js)"] --> O["1. OrchestratorAgent<br/>Central coordinator · trace timer · fail-fast"]
+    O --> RP["2. ReportProcessingAgent<br/>pdf-parse / Sharp / Tesseract.js OCR<br/>+ Gemini Vision non-medical gatekeeper"]
+    RP -- "Non-medical content" --> ERR["HTTP 422 INVALID_MEDICAL_CONTENT<br/>(Pipeline halts immediately)"]
+    RP -- "Valid clinical report" --> DP["3. DataPrivacyAgent<br/>Local regex PII redaction BEFORE LLM<br/>(Names, DOB, Phone, Aadhaar/PAN, Email, MRN, Address)"]
+    DP --> MA["4. MedicalAnalysisAgent<br/>Gemini 2.5 Flash structured extraction<br/>(Biomarkers + exact lab reference intervals)"]
+    MA --> RA["5. RiskAssessmentAgent<br/>Validates & normalizes 0–100 anomaly score<br/>and Low / Medium / High severity tier"]
+    RA --> RC["6. RecommendationAgent<br/>Plain-language guidance, doctor questions,<br/>specialist routing & INR cost estimates"]
+    RC --> AA["7. AuditAgent<br/>Non-blocking Prisma AuditLog persistence<br/>+ traceability & decision-support note"]
+    AA --> RES["Structured JSON Response<br/>+ agent_traces + scrub_report"]
 ```
 
-### Architecture Overview
+#### Agent Roster
 
-The Multi-Agent design ensures separation of concerns — each agent has
-one job, making the system easier to debug, test, and extend. The
-Orchestrator coordinates all agents and is the only entry point from
-the Express controller. No agent calls another agent directly except
-through the Orchestrator's context object.
+| # | Agent | File | Core Responsibility |
+|---|---|---|---|
+| 1 | **OrchestratorAgent** | `backend/src/agents/orchestrator.agent.js` | Central entry point called by the controller. Coordinates sequential execution, tracks per-agent latency (`agentTraces`), resolves target language metadata, and enforces fail-fast guardrails. |
+| 2 | **ReportProcessingAgent** | `backend/src/agents/reportProcessing.agent.js` | Extracts text via `pdf-parse` or `Sharp` + `Tesseract.js` OCR (`eng.traineddata`), detects report type, and runs the Gemini Vision gatekeeper that rejects invoices/receipts/non-clinical uploads (`HTTP 422`). |
+| 3 | **DataPrivacyAgent** | `backend/src/agents/dataPrivacy.agent.js` | Performs **local, pre-inference PII scrubbing** before any text leaves the backend for Gemini. Emits a `scrub_report` detailing redaction counts. |
+| 4 | **MedicalAnalysisAgent** | `backend/src/agents/medicalAnalysis.agent.js` | Calls Google Gemini 2.5 Flash with the PII-scrubbed text to extract structured biomarkers, units, exact laboratory reference intervals, and clinical explanations. |
+| 5 | **RiskAssessmentAgent** | `backend/src/agents/riskAssessment.agent.js` | Cross-checks and normalizes risk scores (`0–100`) and condition tiers (`Low` / `Medium` / `High`) for consistency across the UI and heart ECG telemetry widget. |
+| 6 | **RecommendationAgent** | `backend/src/agents/recommendation.agent.js` | Generates and validates actionable next steps, plain-language advice, copyable doctor consultation questions, and itemized Indian Rupee (INR) follow-up estimates. |
+| 7 | **AuditAgent** | `backend/src/agents/audit.agent.js` | Writes a non-blocking audit trail record to `AuditLog` via Prisma and attaches traceability metadata without delaying the user response if logging fails. |
+
+### 4. Low-Latency Streaming Voice & Telugu Fluency Architecture
+
+To eliminate multi-second buffering stalls and stiff Telugu pronunciation, voice playback uses a **dual-route streaming architecture** split across `ResultsDashboard.tsx`, `useGeminiVoice.ts`, and `backend/src/routes/voice.routes.js`:
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant RD as ResultsDashboard.tsx
+    participant Hook as useGeminiVoice.ts
+    participant Cache as v3 In-Memory LRU Cache
+    participant Local as Browser SpeechSynthesis
+    participant API as POST /api/voice/speak
+    participant EL as ElevenLabs Flash v2.5
+
+    User->>RD: Click "Listen to Summary"
+    RD->>Hook: Concise spoken summary (Telugu <= 280 chars, వాడుక భాష)
+    Hook->>Hook: splitIntoChunks(text, maxLen=220) (decimal/abbrev safe)
+
+    alt language === "te" AND native te-IN voice present
+        Hook->>Local: Sequential te-IN utterance (rate 0.94, pitch 1.0)
+        Local-->>User: Instant native Telugu audio (~0 ms lag, 0 credits)
+        Note over Hook,Local: Auto-falls through to ElevenLabs if chunk 0 errors before start
+    else Other languages OR no native te-IN voice
+        loop For each chunk i
+            Hook->>Cache: Lookup v3:{lang}:{chunk}
+            alt Cache hit
+                Cache-->>User: Instant audio replay (0 ms)
+            else Cache miss
+                Hook->>API: Stream chunk i (AbortController wired)
+                API->>API: prepareSpokenText() (units, ranges, 450-char cap)
+                API->>EL: /stream?optimize_streaming_latency=3&output_format=mp3_22050_32
+                EL-->>API: Chunked audio/mpeg stream
+                API-->>Hook: Readable.fromWeb().pipe(res) (no full-buffer wait)
+                Hook-->>User: Begin playing chunk i immediately
+                Hook->>API: Prefetch chunk i+1 in background
+                Hook->>Cache: Store completed chunk under v3 key
+            end
+        end
+    end
+
+    User->>Hook: Click "Stop Audio" or switch language
+    Hook->>Hook: AbortController.abort() + isCancelledRef + speechSynthesis.cancel()
+```
+
+#### Key Voice Engineering Decisions
+
+- **Concise Everyday Telugu Script (`ResultsDashboard.tsx`):** `buildVoiceSummary()` trims Telugu summaries to crisp conversational `వాడుక భాష` capped at `≤ 280` characters, using a decimal-safe sentence splitter and gracefully omitting missing fields.
+- **Smart Native Telugu Routing (`useGeminiVoice.ts`):** `hasNativeTeluguVoice()` inspects `window.speechSynthesis.getVoices()` (waiting up to `350 ms` for Chrome/Edge `voiceschanged`) and prefers `Google తెలుగు`, `Shruti`, `Mohan`, or neural/natural `te` voices (`rate: 0.94`, `pitch: 1.0`, `lang: 'te-IN'`) for native fluency with zero latency and zero API credit burn.
+- **Sentence Chunking & Background Prefetch (`useGeminiVoice.ts`):** `splitIntoChunks(text, 220)` plays chunk 1 immediately while pre-fetching chunk 2 in parallel, storing each chunk under `v3:${lang}:${chunkText}` (LRU cap `80`).
+- **Low-Latency Streaming Backend (`backend/src/routes/voice.routes.js`):**
+  - Uses **`eleven_flash_v2_5`** across all languages via `/stream?optimize_streaming_latency=3&output_format=mp3_22050_32` (`mp3_22050_32` cuts payload size significantly for fast first-byte delivery).
+  - Applies `voice_settings: { stability: 0.40, similarity_boost: 0.75, speed: te ? 0.96 : 1.0 }`.
+  - Sends `language_code` only for Flash v2.5-supported MediScan codes (`en`, `hi`, `ta`) and **intentionally omits it** for `te`, `kn`, `ml`, `bn`, `mr`, `gu`, and `pa` to prevent HTTP `400 unsupported_language`.
+  - `prepareSpokenText()` strips markdown, normalizes clinical units (`mg/dL` → `mg per dL`, `g/dL` → `grams per dL`), converts numeric ranges (`70 - 100` → `70 to 100`) while keeping ISO dates (`2026-12-19`) intact, removes ellipses/extra newlines, and caps requests at **450 characters**.
+  - Pipes upstream bytes directly via `Readable.fromWeb(response.body).pipe(res)` (`Content-Type: audio/mpeg`, `Cache-Control: no-store`, `Transfer-Encoding: chunked`, `X-Voice-Model: eleven_flash_v2_5`) with disconnect-safe cleanup (`res.on('close')` guarded by `!res.writableEnded`) and structured `{ fallback: true }` JSON on errors.
+- **Clean Cancellation:** `AbortController`, `isCancelledRef`, and a monotonic `speakSessionRef` guarantee clicking **Stop Audio** or switching languages immediately stops audio, cancels pending prefetches, and prevents queued chunks from leaking.
+
+#### Measured Local Streaming Benchmarks (`POST /api/voice/speak`)
+
+| Scenario | Route | HTTP | TTFB | Total | Payload |
+|---|---|---|---|---|---|
+| Telugu sentence (direct) | `localhost:5000/api/voice/speak` | `200` | `894 ms` | `1204 ms` | `47,691 B` |
+| Telugu sentence (via Next.js proxy) | `localhost:3000/api/voice/speak` | `200` | `272 ms` | `390 ms` | `30,033 B` |
+| English sentence (direct) | `localhost:5000/api/voice/speak` | `200` | `231 ms` | `282 ms` | `14,046 B` |
+| `>450`-char clinical markdown | `localhost:5000/api/voice/speak` | `200` | `526 ms` | `1138 ms` | `146,643 B` |
+
+*Benchmarks captured on the local development stack (Windows, Node.js, live ElevenLabs Flash v2.5 streaming). Actual latency varies with network conditions and cold-start state.*
+
+### 5. Data Model (Prisma + SQLite)
+
+```mermaid
+erDiagram
+    User ||--o{ Report : uploads
+    User ||--o{ Session : holds
+    User ||--o{ AuditLog : triggers
+    Report ||--o| AnalysisResult : produces
+
+    User {
+        int id PK
+        string email UK
+        string passwordHash
+        string fullName
+        string role
+        boolean isVerified
+        datetime lastLogin
+    }
+    Report {
+        int id PK
+        string fileId UK
+        int userId FK
+        string originalFilename
+        string fileType
+        float fileSizeKb
+        datetime uploadedAt
+        boolean isDeleted
+    }
+    AnalysisResult {
+        int id PK
+        string fileId UK
+        int reportId FK
+        string detected_condition
+        int risk_score
+        string condition_level
+        string clinical_explanation
+        string recommended_guidance
+        string estimated_cost
+        string extracted_metrics
+        string detection_reasoning
+        string ai_model_used
+        int processing_time_ms
+    }
+    Session {
+        int id PK
+        int userId FK
+        string sessionToken UK
+        datetime expiresAt
+        string ipAddress
+    }
+    AuditLog {
+        int id PK
+        int userId FK
+        string action
+        string resourceType
+        string resourceId
+        string additionalData
+        datetime createdAt
+    }
+```
+
+### 6. Security, Privacy & Deployment Topology
+
+| Layer | Implementation |
+|---|---|
+| **Pre-Inference Privacy** | `DataPrivacyAgent` scrubs patient identifiers locally before Gemini API calls; `scrub_report` exposes redaction counts in the Privacy Audit Log tab. |
+| **Input & Content Guardrails** | Multer enforces MIME allowlist (`PNG`, `JPG`, `WEBP`, `PDF`, `TXT`) and `40 MB` cap; `ReportProcessingAgent` rejects non-clinical files with `HTTP 422 INVALID_MEDICAL_CONTENT`. |
+| **API & Transport Security** | `helmet` security headers, CORS rules, `express-rate-limit` (`analysisLimiter` / `generalLimiter`), JWT authentication, AES-256-CBC encryption utilities, and secret-redacted logging. |
+| **Production Routing (`vercel.json`)** | Two Vercel services under one domain: `frontend` (Next.js) and `backend` (Express, `1024 MB` memory, `60 s` max duration, bundled `eng.traineddata`), with `/api/(.*)` rewritten to `backend`. |
+| **Local Dev Routing** | Next.js `rewrites()` proxies `/api/:path*` to `http://localhost:5000/api/:path*` while `NEXT_PUBLIC_API_URL` stays empty for same-origin requests. |
+| **Supported Languages (10)** | `en` (English), `te` (తెలుగు), `hi` (हिन्दी), `ta` (தமிழ்), `kn` (ಕನ್ನಡ), `ml` (മലയാളം), `bn` (বাংলা), `mr` (मराठी), `gu` (ગુજરાતી), `pa` (ਪੰਜਾਬੀ) — defined canonically in `backend/src/config/languages.js`. |
 
 ---
 
@@ -176,26 +295,30 @@ through the Orchestrator's context object.
 MEDISCAN-AI-main/
 ├── backend/
 │   ├── prisma/
-│   │   └── schema.prisma
+│   │   └── schema.prisma       # SQLite schema (User, Report, AnalysisResult, Session, AuditLog)
 │   ├── src/
-│   │   ├── agents/           # 7 specialized pipeline agents
-│   │   ├── controllers/      # auth, upload, analyze controllers
-│   │   ├── middleware/       # audit, rate limiter, security
-│   │   ├── routes/           # Express API routes
-│   │   ├── services/         # Gemini, Prisma DB, encryption, email
-│   │   └── utils/            # OCR, PDF parser, error handler
-│   ├── test-cases/           # Real sample medical & non-medical reports
+│   │   ├── agents/             # 7 specialized pipeline agents (Orchestrator -> Audit)
+│   │   ├── config/             # Canonical 10-language definitions (languages.js)
+│   │   ├── controllers/        # auth, upload, analyze, chat, feedback controllers
+│   │   ├── middleware/         # audit logger, rate limiter, security validators
+│   │   ├── routes/             # auth, upload, analyze, chat, voice, feedback/validation
+│   │   ├── services/           # Gemini, Prisma DB, encryption, email services
+│   │   ├── utils/              # OCR, PDF parser, error handler
+│   │   └── index.js            # Express app entry point (Vercel serverless compatible)
+│   ├── test-cases/             # Sample medical & non-medical reports
+│   ├── eng.traineddata         # Bundled Tesseract English OCR model
 │   ├── .env.example
 │   └── package.json
 ├── frontend/
-│   ├── app/                  # Next.js layout, global tokens, main page
-│   ├── components/mediscan/  # Modular UI & bio-visualization components
-│   ├── lib/
-│   │   ├── api/mediscan.ts   # Typed backend API client
-│   │   └── biomarkers.ts     # Reference-range parser
-│   ├── tailwind.config.ts
+│   ├── app/                    # Next.js App Router layout, tokens, main page
+│   ├── components/mediscan/    # UploadWorkbench, ResultsDashboard, AgentTraceWaterfall,
+│   │                           # BiomarkerRangeBar, ReportGeminiChat, LanguageSelector, etc.
+│   ├── hooks/                  # useGeminiVoice.ts (chunk prefetch + native te-IN + v3 cache)
+│   ├── lib/                    # Typed API client & biomarker reference-range parser
+│   ├── next.config.mjs         # Security headers & local /api/* rewrite to :5000
 │   └── package.json
-├── docs/images/              # Interface screenshots for documentation
+├── docs/images/                # Interface screenshots for documentation
+├── vercel.json                 # Multi-service Vercel deployment & /api/* rewrite config
 └── README.md
 ```
 
@@ -206,6 +329,7 @@ MEDISCAN-AI-main/
 ### Prerequisites
 - **Node.js** `20.x` or `22.x`
 - **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/apikey)
+- *(Optional)* **ElevenLabs API Key** for streamed cloud TTS (`POST /api/voice/speak`)
 
 ### 1. Backend Setup
 ```bash
@@ -229,7 +353,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open **http://localhost:3000** in your browser.
+Open **http://localhost:3000** in your browser. Next.js proxies `/api/*` directly to `http://localhost:5000/api/*`.
 
 ---
 
@@ -237,11 +361,17 @@ Open **http://localhost:3000** in your browser.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Service health check |
+| `GET` | `/api/health` | Service health check (runtime, Node version, serverless flag, uptime) |
 | `GET` | `/api/analyze/samples` | Returns repository test cases (`blood-cbc`, `diabetes-hba1c`, `non-medical-check`) |
-| `POST` | `/api/upload` | Upload medical report (`PNG`, `JPG`, `PDF`, `TXT`) |
+| `POST` | `/api/upload` | Upload medical report (`PNG`, `JPG`, `WEBP`, `PDF`, `TXT`, up to 40 MB) |
 | `POST` | `/api/analyze` | Run 7-agent pipeline via `{ fileId }`, raw `{ text, filename }`, or `multipart/form-data` |
+| `POST` | `/api/analyze/translate` | Re-localize a cached analysis JSON across any of the 10 supported languages |
 | `GET` | `/api/results/:fileId` | Retrieve saved analysis result |
+| `POST` | `/api/chat` | Real-time SSE streaming copilot grounded in the active scrubbed report |
+| `POST` | `/api/voice/speak` | Low-latency streaming TTS (`eleven_flash_v2_5`, `mp3_22050_32`, `audio/mpeg`) |
+| `GET` / `POST` | `/api/feedback` | Retrieve or submit post-analysis user feedback |
+| `GET` | `/api/validation/metrics` | Retrieve clinical validation scorecard metrics |
+| `POST` | `/api/validation/record` | Record validation evaluation metric |
 | `POST` | `/api/auth/signup` | User registration |
 | `POST` | `/api/auth/login` | User authentication |
 
@@ -256,7 +386,9 @@ Open **http://localhost:3000** in your browser.
 | `DATABASE_URL` | Backend | Yes | Prisma database URL (default: `file:./dev.db`) |
 | `SECRET_KEY` | Backend | Yes | JWT signing secret |
 | `ENCRYPTION_KEY` | Backend | Yes | 64-character hex key for AES-256-CBC |
-| `NEXT_PUBLIC_API_URL` | Frontend | Yes | Backend API base URL (default: `http://localhost:5000`) |
+| `ELEVENLABS_API_KEY` | Backend | Optional | ElevenLabs key for streamed `/api/voice/speak` TTS (falls back gracefully if unset) |
+| `ELEVENLABS_VOICE_ID` | Backend | Optional | Custom ElevenLabs voice ID override |
+| `NEXT_PUBLIC_API_URL` | Frontend | No | Leave empty for same-origin `/api/*` routing (Vercel rewrite / Next.js dev proxy) |
 
 ---
 
