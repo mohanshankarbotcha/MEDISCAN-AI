@@ -28,6 +28,7 @@ import {
   saveAnalyzedReport,
   storedReportToAnalysis,
 } from '@/lib/reportStore';
+import { ONBOARDING_STORAGE_KEY } from '@/lib/uiTranslations';
 import { Navbar } from '@/components/mediscan/Navbar';
 import { HeroSection } from '@/components/mediscan/HeroSection';
 import { PipelineStrip } from '@/components/mediscan/PipelineStrip';
@@ -39,6 +40,7 @@ import { ResultsDashboard } from '@/components/mediscan/ResultsDashboard';
 import { ReportGeminiChat } from '@/components/mediscan/ReportGeminiChat';
 import { SavedReportsDrawer } from '@/components/mediscan/SavedReportsDrawer';
 import { LongitudinalTimeline } from '@/components/mediscan/LongitudinalTimeline';
+import { OnboardingTour } from '@/components/mediscan/OnboardingTour';
 import { ValidationScorecard } from '@/components/mediscan/ValidationScorecard';
 import { SafeguardsGrid } from '@/components/mediscan/SafeguardsGrid';
 import { Footer } from '@/components/mediscan/Footer';
@@ -147,6 +149,7 @@ export default function HomePage() {
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguageCode>('en');
   const [validationRefreshTick, setValidationRefreshTick] = useState(0);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [activeView, setActiveView] = useState<'analyzer' | 'timeline'>('analyzer');
 
   // Synchronized Gemini Report Assistant state (shared between inline card & floating drawer)
@@ -173,6 +176,16 @@ export default function HomePage() {
     void requestPersistentStorage().catch(() => {
       // Non-blocking: storage persistence request is best-effort
     });
+
+    if (typeof window !== 'undefined') {
+      try {
+        if (window.localStorage.getItem(ONBOARDING_STORAGE_KEY) !== '1') {
+          setIsOnboardingOpen(true);
+        }
+      } catch {
+        // Non-blocking: private mode or disabled localStorage
+      }
+    }
 
     fetchSampleReports()
       .then((loaded) => setSamples(loaded))
@@ -554,7 +567,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-body">
+    <div className="min-h-screen overflow-x-clip bg-canvas text-body">
       <Navbar
         onLoadSample={handleHeroSample}
         onAnalyzeClick={() => openAnalyzerSection('workbench')}
@@ -563,6 +576,8 @@ export default function HomePage() {
         activeView={activeView}
         onOpenTimeline={openTimelineView}
         onNavigateAnalyzer={() => openAnalyzerSection()}
+        onOpenGuide={() => setIsOnboardingOpen(true)}
+        language={activeLanguage}
       />
 
       <main>
@@ -573,8 +588,12 @@ export default function HomePage() {
               onBackToAnalyzer={() => openAnalyzerSection(result ? 'results' : 'workbench')}
               activeReportId={result?.fileId?.trim() || null}
               activeQuestions={result?.doctor_questions || []}
+              language={activeLanguage}
             />
-            <Footer onUploadClick={() => openAnalyzerSection('workbench')} />
+            <Footer
+              onUploadClick={() => openAnalyzerSection('workbench')}
+              language={activeLanguage}
+            />
           </>
         ) : (
           <>
@@ -585,6 +604,7 @@ export default function HomePage() {
                 onUploadClick={() => scrollToSection('workbench')}
                 onLoadSample={handleHeroSample}
                 isLoadingSample={isProcessing && activeSampleId !== null}
+                language={activeLanguage}
               />
               <PipelineStrip activeStage={pipelineStage} />
             </div>
@@ -607,6 +627,7 @@ export default function HomePage() {
               totalDurationMs={result?.processing_time_ms}
               selectedLanguage={activeLanguage}
               onLanguageChange={setActiveLanguage}
+              language={activeLanguage}
             />
 
             {/* Post-Analysis Telemetry Scope: Results -> Safeguards -> Footer */}
@@ -649,7 +670,10 @@ export default function HomePage() {
 
               <SafeguardsGrid />
 
-              <Footer onUploadClick={() => scrollToSection('workbench')} />
+              <Footer
+                onUploadClick={() => scrollToSection('workbench')}
+                language={activeLanguage}
+              />
             </div>
           </>
         )}
@@ -704,6 +728,14 @@ export default function HomePage() {
         onSelectReport={handleSelectSavedReport}
         onDeleteReport={handleDeletedSavedReport}
         onClearAllData={handleClearAllLocalData}
+        language={activeLanguage}
+      />
+
+      <OnboardingTour
+        open={isOnboardingOpen}
+        language={activeLanguage}
+        onClose={() => setIsOnboardingOpen(false)}
+        onComplete={() => setIsOnboardingOpen(false)}
       />
     </div>
   );

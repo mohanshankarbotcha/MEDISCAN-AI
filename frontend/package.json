@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test:units": "node --test lib/__tests__/unitNormalizer.test.ts",
-    "test:fhir": "node --test lib/__tests__/fhirExporter.test.ts"
+    "test:fhir": "node --test lib/__tests__/fhirExporter.test.ts",
+    "test:i18n": "node --test lib/__tests__/uiTranslations.test.ts",
+    "test:doctors": "node --test lib/__tests__/doctorMatcher.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -74,6 +76,7 @@
     "postcss": "^8.5",
     "tailwindcss": "^4.2.0",
     "tw-animate-css": "1.3.3",
-    "typescript": "5.7.3"
+    "typescript": "5.7.3",
+    "xlsx": "^0.18.5"
   }
 }

@@ -1,0 +1,971 @@
+[
+  {
+    "id": "doc-001",
+    "name": "Dr. Anurag Polavarapu",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiology",
+      "heart",
+      "interventional"
+    ],
+    "qualification": "MD, DM",
+    "role": "Senior Consultant - Interventional Cardiology",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-002",
+    "name": "Dr. P. V. Raghava Sarma",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart"
+    ],
+    "qualification": "MD, DM (PGIMER), FACC, FESC",
+    "role": "Chief Cardiologist & HOD",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-003",
+    "name": "Dr. Prasanthi Ponnamalla",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart"
+    ],
+    "qualification": "MBBS, MD, DrNB (Cardiology)",
+    "role": "Cardiologist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-004",
+    "name": "Dr. Cherukuri Sarath Chandra",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart",
+      "interventional"
+    ],
+    "qualification": "MBBS, MD, DM (Cardiology)",
+    "role": "Consultant Interventional Cardiologist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-005",
+    "name": "Dr. Nageswara Rao A.",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart"
+    ],
+    "qualification": "MD, DM (Cardiology)",
+    "role": "Senior Cardiologist",
+    "hospitalName": "Bhardwaj Heart & Maternity Centre",
+    "city": "Rajahmundry",
+    "address": "75-8-12, Gandhipuram-3, Rajahmundry - 533103",
+    "phone": "0883-2462149"
+  },
+  {
+    "id": "doc-006",
+    "name": "Dr. Subba Rao A.V.",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart"
+    ],
+    "qualification": "MD, DM (Cardiology)",
+    "role": "Senior Cardiologist",
+    "hospitalName": "SV Heart Care Centre",
+    "city": "Rajahmundry",
+    "address": "78-10-9, Syamala Nagar, Rajahmundry - 533103",
+    "phone": "0883-2467817"
+  },
+  {
+    "id": "doc-007",
+    "name": "Dr. G. Krishna Mohan",
+    "specialty": "Cardiology",
+    "domainTags": [
+      "cardiologist",
+      "cardiology",
+      "heart",
+      "interventional"
+    ],
+    "qualification": "MBBS, MD, DM (Cardiology)",
+    "role": "Senior Interventional Cardiologist",
+    "hospitalName": "Aster Ramesh Hospitals (MG Road)",
+    "hospitalCategory": "Cardiac & Multi-Super Speciality",
+    "city": "Vijayawada",
+    "address": "MG Road, Labbipet, Vijayawada - 520010",
+    "phone": "0866-2463463"
+  },
+  {
+    "id": "doc-008",
+    "name": "Dr. Satish VNV",
+    "specialty": "Dentistry",
+    "domainTags": [
+      "dentist",
+      "dentistry"
+    ],
+    "qualification": "BDS",
+    "role": "Dentist",
+    "hospitalName": "SBM Dental Hospital & Implant Center",
+    "city": "Kakinada",
+    "address": "Kakinada - 533001",
+    "phone": "0884-2361111"
+  },
+  {
+    "id": "doc-009",
+    "name": "Dr. Kiran Varma",
+    "specialty": "Dentistry",
+    "domainTags": [
+      "dentist",
+      "dentistry"
+    ],
+    "qualification": "BDS, MDS",
+    "role": "Consultant Dentist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-010",
+    "name": "Dr. Satheesh Kumar K.",
+    "specialty": "Dentistry",
+    "domainTags": [
+      "dentist",
+      "dentistry"
+    ],
+    "qualification": "BDS",
+    "role": "Dentist",
+    "hospitalName": "Partha Dental Skin Hair",
+    "city": "Rajahmundry",
+    "address": "Prakash Nagar, Rajahmundry - 533103",
+    "phone": "0883-2471111"
+  },
+  {
+    "id": "doc-011",
+    "name": "Dr. B. Swetha",
+    "specialty": "Dermatology",
+    "domainTags": [
+      "dermatologist",
+      "dermatology"
+    ],
+    "qualification": "MD, DVL",
+    "role": "Dermatologist",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-012",
+    "name": "Dr. Jada Neelima",
+    "specialty": "Dermatology",
+    "domainTags": [
+      "dermatologist",
+      "dermatology"
+    ],
+    "qualification": "MD (Dermatology)",
+    "role": "Dermatologist",
+    "hospitalName": "Kolors Health Care",
+    "city": "Rajahmundry",
+    "address": "Danavaipeta, Rajahmundry - 533103",
+    "phone": "0883-2469999"
+  },
+  {
+    "id": "doc-013",
+    "name": "Dr. Murthy N.S.R.",
+    "specialty": "Dermatology",
+    "domainTags": [
+      "dermatologist",
+      "dermatology"
+    ],
+    "qualification": "MD (DVL)",
+    "role": "Dermatologist",
+    "hospitalName": "Srinivas Skin & Cosmetology Hospital",
+    "city": "Rajahmundry",
+    "address": "Dr. No 6-8-13/1, Sivalayam Street, T. Nagar, Rajahmundry - 533101",
+    "phone": "0883-2476344"
+  },
+  {
+    "id": "doc-014",
+    "name": "Dr. Prasada Chowdary Arumilli",
+    "specialty": "Dermatology",
+    "domainTags": [
+      "dermatologist",
+      "dermatology"
+    ],
+    "qualification": "MD (DVL)",
+    "role": "Dermatologist",
+    "hospitalName": "Rajendra Skin Hospital",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry - 533104",
+    "phone": "0883-2475888"
+  },
+  {
+    "id": "doc-015",
+    "name": "Dr. Lakshminarayana Alapati",
+    "specialty": "Endocrinology & Diabetes",
+    "domainTags": [
+      "diabetes",
+      "diabetologist",
+      "endocrinology",
+      "endocrinology & diabetes",
+      "thyroid"
+    ],
+    "qualification": "MD (Internal Medicine)",
+    "role": "Diabetologist",
+    "hospitalName": "Alapati Diabetic Centre",
+    "city": "Rajahmundry",
+    "address": "12-24-5, Aryapuram, Rajahmundry - 533104",
+    "phone": "0883-2460081"
+  },
+  {
+    "id": "doc-016",
+    "name": "Dr. Sai Kandula",
+    "specialty": "Endocrinology & Diabetes",
+    "domainTags": [
+      "diabetes",
+      "diabetologist",
+      "endocrinologist",
+      "endocrinology",
+      "endocrinology & diabetes",
+      "thyroid"
+    ],
+    "qualification": "MD, DM (Endocrinology)",
+    "role": "Endocrinologist & Diabetologist",
+    "hospitalName": "Hormones Super Speciality Centre",
+    "hospitalCategory": "Endocrinology",
+    "city": "Rajahmundry",
+    "address": "Paper Mill Road, Seetham Peta, Rajahmundry - 533104",
+    "phone": "0883-2467800"
+  },
+  {
+    "id": "doc-017",
+    "name": "Dr. Vamsi Chaitanya Gude",
+    "specialty": "Gastroenterology",
+    "domainTags": [
+      "gastroenterologist",
+      "gastroenterology",
+      "hepatology",
+      "liver",
+      "medicine"
+    ],
+    "qualification": "MBBS, MD, DM (Gastroenterology)",
+    "role": "Gastroenterologist / GI Medicine Specialist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-018",
+    "name": "Dr. A. Satya Sahi",
+    "specialty": "Gastroenterology",
+    "domainTags": [
+      "gastroenterologist",
+      "gastroenterology",
+      "hepatology",
+      "liver"
+    ],
+    "qualification": "MBBS, MD (Gen Med), DM (Gastroenterology)",
+    "role": "Consultant Gastroenterologist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-019",
+    "name": "Dr. Srinivasa Rao A.",
+    "specialty": "Gastroenterology",
+    "domainTags": [
+      "gastroenterologist",
+      "gastroenterology",
+      "hepatology",
+      "liver"
+    ],
+    "qualification": "MD, DM (Gastroenterology)",
+    "role": "Gastroenterologist",
+    "hospitalName": "Sri Aditya Gastro Enterology Centre",
+    "city": "Rajahmundry",
+    "address": "46-13-10, Danavaipet, Rajahmundry - 533103",
+    "phone": "0883-2461360"
+  },
+  {
+    "id": "doc-020",
+    "name": "Dr. B. V. Sudheer",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal medicine",
+      "medicine"
+    ],
+    "qualification": "MD",
+    "role": "HOD, Dept. of General Medicine",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-021",
+    "name": "Dr. Manohar Prasad Bomidi",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal",
+      "internal medicine",
+      "medicine"
+    ],
+    "qualification": "MBBS, MD (Gen Med)",
+    "role": "Internal Medicine Specialist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-022",
+    "name": "Dr. A.B.R. Sudheer",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal medicine",
+      "medicine",
+      "physician"
+    ],
+    "qualification": "MBBS, MD (Internal Medicine)",
+    "role": "Senior Consultant Physician",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-023",
+    "name": "Dr. Aditya Viswas",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal",
+      "internal medicine",
+      "medicine",
+      "physician"
+    ],
+    "qualification": "MBBS, MD (General Medicine)",
+    "role": "General Physician / Internal Medicine",
+    "hospitalName": "Delta Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry, Andhra Pradesh",
+    "phone": "0883-2488888"
+  },
+  {
+    "id": "doc-024",
+    "name": "Dr. G. Sakthi Narasimha",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal medicine",
+      "medicine",
+      "practitioner"
+    ],
+    "qualification": "MBBS, DNB Family Medicine",
+    "role": "General Practitioner",
+    "hospitalName": "Sri Sakthi Hospital",
+    "city": "Rajahmundry",
+    "address": "Tilak Road, Rajahmundry - 533103",
+    "phone": "0883-2472222"
+  },
+  {
+    "id": "doc-025",
+    "name": "Dr. K. Venugopal",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal medicine",
+      "medicine",
+      "practitioner"
+    ],
+    "qualification": "MBBS, PG Dip (Clinical Pathology)",
+    "role": "General Practitioner",
+    "hospitalName": "Aarogya Hospital",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry, Andhra Pradesh",
+    "phone": "0883-2465555"
+  },
+  {
+    "id": "doc-026",
+    "name": "Dr. Priyanka Anusuri",
+    "specialty": "General Medicine",
+    "domainTags": [
+      "general",
+      "general medicine",
+      "general physician",
+      "hematology",
+      "internal",
+      "internal medicine",
+      "medicine",
+      "physician"
+    ],
+    "qualification": "MBBS, MD",
+    "role": "General Physician / Internal Medicine",
+    "hospitalName": "Sreelatha Hospital",
+    "city": "Rajahmundry",
+    "address": "Door No 12-21-4, Bus Stand Road, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2471234"
+  },
+  {
+    "id": "doc-027",
+    "name": "Dr. Atluri Ramya",
+    "specialty": "General Surgery",
+    "domainTags": [
+      "bariatric",
+      "general",
+      "general surgery",
+      "laparoscopic",
+      "robotic",
+      "surgeon",
+      "surgery"
+    ],
+    "qualification": "MBBS, MS, FALS, FMAS",
+    "role": "GI, Laparoscopic, Robotic & Bariatric Surgeon",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-028",
+    "name": "Dr. Chavala Pavankumar Yadav",
+    "specialty": "General Surgery",
+    "domainTags": [
+      "general",
+      "general surgery",
+      "surgeon",
+      "surgery"
+    ],
+    "qualification": "MBBS, MS (General Surgery)",
+    "role": "General Surgeon",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-029",
+    "name": "Dr. Nitin Rimmalapudi",
+    "specialty": "General Surgery",
+    "domainTags": [
+      "general",
+      "general surgery",
+      "laparoscopic",
+      "laser",
+      "robotic",
+      "surgeon",
+      "surgery"
+    ],
+    "qualification": "MS, FMAS",
+    "role": "Consultant Laser, Laparoscopic & Robotic Surgeon",
+    "hospitalName": "Delta Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry, Andhra Pradesh",
+    "phone": "0883-2488888"
+  },
+  {
+    "id": "doc-030",
+    "name": "Dr. Sneha Palepu",
+    "specialty": "General Surgery",
+    "domainTags": [
+      "general",
+      "general surgery",
+      "surgeon",
+      "surgery"
+    ],
+    "qualification": "MS (General Surgery)",
+    "role": "General Surgeon",
+    "hospitalName": "Rajahmundry Orthopaedic Hospital",
+    "city": "Rajahmundry",
+    "address": "Prakash Nagar, Rajahmundry - 533103",
+    "phone": "0883-2475600"
+  },
+  {
+    "id": "doc-031",
+    "name": "Dr. Pratyusha Lavu",
+    "specialty": "Gynecology & Obstetrics",
+    "domainTags": [
+      "gynecologist",
+      "gynecology",
+      "gynecology & obstetrics",
+      "obstetrician",
+      "obstetrics"
+    ],
+    "qualification": "MS (OBG)",
+    "role": "Consultant Gynecologist & Obstetrician",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-032",
+    "name": "Dr. P. Sandhya Pithani",
+    "specialty": "Gynecology & Obstetrics",
+    "domainTags": [
+      "gynaecologist",
+      "gynecology",
+      "gynecology & obstetrics",
+      "obstetrician",
+      "obstetrics"
+    ],
+    "qualification": "MBBS, DNB (OBGY)",
+    "role": "Obstetrician and Gynaecologist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-033",
+    "name": "Dr. J. Aswini Sowndarya",
+    "specialty": "Gynecology & Obstetrics",
+    "domainTags": [
+      "gynaecologist",
+      "gynecology",
+      "gynecology & obstetrics",
+      "obstetrician",
+      "obstetrics"
+    ],
+    "qualification": "MBBS, MS (OBGY), FMAS, FART",
+    "role": "Obstetrician and Gynaecologist",
+    "hospitalName": "Tholat Memorial Multi Speciality Hospital",
+    "city": "Rajahmundry",
+    "address": "Rajamahendravaram, Andhra Pradesh",
+    "phone": "0883-2450100"
+  },
+  {
+    "id": "doc-034",
+    "name": "Dr. M. Chaitanya Siva",
+    "specialty": "Nephrology",
+    "domainTags": [
+      "kidney",
+      "nephrologist",
+      "nephrology",
+      "renal"
+    ],
+    "qualification": "MD, DM (Nephrology)",
+    "role": "Nephrologist",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-035",
+    "name": "Dr. Ch. Anil Kumar",
+    "specialty": "Nephrology",
+    "domainTags": [
+      "kidney",
+      "nephrologist",
+      "nephrology",
+      "renal"
+    ],
+    "qualification": "MBBS, MD, DM (Nephrology)",
+    "role": "Nephrologist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-036",
+    "name": "Dr. P. Vijaya",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurologist",
+      "neurology",
+      "neurosciences"
+    ],
+    "qualification": "MD, DM, FWSO, FIAN",
+    "role": "Sr. Neurologist & HOD, Neurosciences",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-037",
+    "name": "Dr. K. Siva Rama Gandhi",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurologist",
+      "neurology"
+    ],
+    "qualification": "MBBS, DNB (Gen Med), DNB (Neurology)",
+    "role": "Neurologist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-038",
+    "name": "Dr. Marrela Rajyalakshmi",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurologist",
+      "neurology"
+    ],
+    "qualification": "MD (Gen Med), DNB (Neurology)",
+    "role": "Consultant Neurologist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-039",
+    "name": "Dr. Pallikonda Vijaya Kumar",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurology",
+      "neurosurgeon"
+    ],
+    "qualification": "MS (General Surgery), M.Ch (Neurosurgery)",
+    "role": "Consultant Neurosurgeon",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-040",
+    "name": "Dr. Sambasiva Reddy G.",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurology",
+      "neurosurgeon"
+    ],
+    "qualification": "MS, M.Ch (Neurosurgery)",
+    "role": "Neurosurgeon",
+    "hospitalName": "Neuro Surgery Clinic",
+    "city": "Rajahmundry",
+    "address": "Gandhipuram-2, Near Krishna Poly Clinic, Rajahmundry - 533103",
+    "phone": "0883-2469137"
+  },
+  {
+    "id": "doc-041",
+    "name": "Dr. Venkata Raju Balabadra",
+    "specialty": "Neurology",
+    "domainTags": [
+      "neurologist",
+      "neurology"
+    ],
+    "qualification": "MD, DM (Neurology)",
+    "role": "Senior Neurologist",
+    "hospitalName": "Raju Neuro & Multi Speciality Hospital",
+    "hospitalCategory": "Neuro & Multi-Speciality",
+    "city": "Rajahmundry",
+    "address": "Gandhipuram, Rajahmundry - 533103",
+    "phone": "0883-2461679"
+  },
+  {
+    "id": "doc-042",
+    "name": "Dr. M. N. Srinivas Ayyappa",
+    "specialty": "Oncology",
+    "domainTags": [
+      "oncologist",
+      "oncology",
+      "surgical"
+    ],
+    "qualification": "MS, M.Ch (Surgical Oncology)",
+    "role": "Consultant Surgical Oncologist",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-043",
+    "name": "Dr. Sravanthi Byrapaneni",
+    "specialty": "Oncology",
+    "domainTags": [
+      "medical",
+      "oncology"
+    ],
+    "qualification": "MD, DM (Medical Oncology)",
+    "role": "Senior Consultant - Medical Oncology",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-044",
+    "name": "Dr. Partha Pratim Chatterjee",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "joint",
+      "orthopedics",
+      "replacement",
+      "surgeon"
+    ],
+    "qualification": "MBBS, D Ortho, DNB Ortho",
+    "role": "Joint Replacement Surgeon",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-045",
+    "name": "Dr. Adari Prasanth Kumar",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "arthroplasty",
+      "orthopaedic",
+      "orthopedics",
+      "robotic",
+      "surgeon"
+    ],
+    "qualification": "MS (Ortho)",
+    "role": "Orthopaedic & Robotic Arthroplasty Surgeon",
+    "hospitalName": "Delta Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry, Andhra Pradesh",
+    "phone": "0883-2488888"
+  },
+  {
+    "id": "doc-046",
+    "name": "Dr. Chaitanya Kumar Chintaginjala",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "orthopaedic",
+      "orthopedics",
+      "surgeon",
+      "trauma"
+    ],
+    "qualification": "MBBS, MS (Orthopaedics)",
+    "role": "Sr. Trauma & Orthopaedic Surgeon",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-047",
+    "name": "Dr. Kumar Yaswant K.",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "orthopedics",
+      "orthopedist"
+    ],
+    "qualification": "MS (Ortho)",
+    "role": "Orthopedist",
+    "hospitalName": "Rajahmundry Orthopaedic Hospital",
+    "city": "Rajahmundry",
+    "address": "Prakash Nagar, Rajahmundry - 533103",
+    "phone": "0883-2475600"
+  },
+  {
+    "id": "doc-048",
+    "name": "Dr. Kurukuri Vijay Kumar",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "joint",
+      "orthopaedic",
+      "orthopedics",
+      "replacement",
+      "surgeon"
+    ],
+    "qualification": "MBBS, MS (Orthopaedic Surgery)",
+    "role": "Sr. Orthopaedic & Joint Replacement Surgeon",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-049",
+    "name": "Dr. Naveen Palla",
+    "specialty": "Orthopedics",
+    "domainTags": [
+      "orthopedics",
+      "orthopedist"
+    ],
+    "qualification": "MS (Ortho)",
+    "role": "Orthopedist",
+    "hospitalName": "Dr. Aravindam Ortho Hospital",
+    "city": "Rajahmundry",
+    "address": "Kokkandavari Street, Innispet, Rajahmundry - 533104",
+    "phone": "0883-2475646"
+  },
+  {
+    "id": "doc-050",
+    "name": "Dr. Raju Pampana",
+    "specialty": "Pulmonology",
+    "domainTags": [
+      "chest",
+      "medicine",
+      "pulmonology",
+      "respiratory"
+    ],
+    "qualification": "MBBS, MD (Pulmonology)",
+    "role": "Respiratory Medicine Specialist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-051",
+    "name": "Dr. P. Sai Praveen Reddy",
+    "specialty": "Pulmonology",
+    "domainTags": [
+      "chest",
+      "interventional",
+      "pulmonologist",
+      "pulmonology",
+      "respiratory"
+    ],
+    "qualification": "MBBS, MD (Pulmonary Medicine)",
+    "role": "Consultant Interventional Pulmonologist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  },
+  {
+    "id": "doc-052",
+    "name": "Dr. Pentakota Ravi Kumar",
+    "specialty": "Pulmonology",
+    "domainTags": [
+      "chest",
+      "pulmonologist",
+      "pulmonology",
+      "respiratory"
+    ],
+    "qualification": "MD (Pulmonary Medicine)",
+    "role": "Pulmonologist",
+    "hospitalName": "Delta Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Rajahmundry, Andhra Pradesh",
+    "phone": "0883-2488888"
+  },
+  {
+    "id": "doc-053",
+    "name": "Dr. P. Saravana Kumar",
+    "specialty": "Urology",
+    "domainTags": [
+      "urologist",
+      "urology"
+    ],
+    "qualification": "MS, M.Ch (Urology)",
+    "role": "Urologist",
+    "hospitalName": "Lalitha Super Specialties Hospital",
+    "hospitalCategory": "Cardiac, Neuro & Multi-Super Speciality",
+    "city": "Guntur",
+    "address": "Kothapet, Guntur - 522001",
+    "phone": "0863-2222866"
+  },
+  {
+    "id": "doc-054",
+    "name": "Dr. Karunakar Reddy Ch.",
+    "specialty": "Urology",
+    "domainTags": [
+      "urologist",
+      "urology"
+    ],
+    "qualification": "MBBS, MS, DNB (Urology)",
+    "role": "Urologist",
+    "hospitalName": "Apollo Hospitals Surya Rao Peta",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Kakinada",
+    "address": "Surya Rao Peta, Kakinada - 533001",
+    "phone": "0884-2345600"
+  },
+  {
+    "id": "doc-055",
+    "name": "Dr. M. Hari Krishna",
+    "specialty": "Urology",
+    "domainTags": [
+      "andrologist",
+      "urologist",
+      "urology"
+    ],
+    "qualification": "MS, M.Ch, DrNB (Urology)",
+    "role": "Consultant Urologist & Andrologist",
+    "hospitalName": "Sai Super Speciality Hospital",
+    "hospitalCategory": "Multi-Super Speciality",
+    "city": "Rajahmundry",
+    "address": "Dr. A.B. Nageswara Rao Street, Arya Puram, Rajahmundry - 533104",
+    "phone": "0883-2476000"
+  }
+]

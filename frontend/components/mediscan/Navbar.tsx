@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { History, Menu, TrendingUp, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { HelpCircle, History, Menu, TrendingUp, X } from 'lucide-react';
+import { getUiStrings } from '@/lib/uiTranslations';
 
 interface NavbarProps {
   onLoadSample: () => void;
@@ -11,6 +12,14 @@ interface NavbarProps {
   activeView?: 'analyzer' | 'timeline';
   onOpenTimeline?: () => void;
   onNavigateAnalyzer?: () => void;
+  onOpenGuide?: () => void;
+  language?: string;
+}
+
+function normalizeUiLangAttr(language?: string): string {
+  const base = (language || 'en').trim().toLowerCase().split(/[-_]/)[0];
+  if (base === 'te' || base === 'hi') return base;
+  return 'en';
 }
 
 export function Navbar({
@@ -21,9 +30,14 @@ export function Navbar({
   activeView = 'analyzer',
   onOpenTimeline,
   onNavigateAnalyzer,
+  onOpenGuide,
+  language = 'en',
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const t = useMemo(() => getUiStrings(language), [language]);
+  const langAttr = normalizeUiLangAttr(language);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -32,20 +46,24 @@ export function Navbar({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navLinks = [
-    { label: 'How it works', href: '#pipeline' },
-    { label: 'Pipeline', href: '#workbench' },
-    { label: 'Upload Report', href: '#workbench' },
-    { label: 'Clinical Safeguards', href: '#safeguards' },
-  ];
+  const navLinks = useMemo(
+    () => [
+      { label: t.nav.overview, href: '#pipeline' },
+      { label: t.nav.pipeline, href: '#workbench' },
+      { label: t.nav.analyzer, href: '#workbench' },
+      { label: t.nav.safeguards, href: '#safeguards' },
+    ],
+    [t]
+  );
 
   return (
     <header
+      data-lang={langAttr}
       className={`sticky top-0 z-50 h-16 bg-canvas/98 transition-colors duration-200 ${
         scrolled ? 'border-b border-hairline' : 'border-b border-transparent'
       }`}
     >
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Brand */}
         <a
           href="#"
@@ -55,7 +73,7 @@ export function Navbar({
               onNavigateAnalyzer();
             }
           }}
-          className="flex shrink-0 items-center gap-2.5 text-ink focus:outline-none"
+          className="flex shrink-0 items-center gap-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524]"
         >
           <svg
             width="24"
@@ -63,7 +81,7 @@ export function Navbar({
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className="text-ink"
+            className="shrink-0 text-ink"
           >
             <rect
               x="2"
@@ -82,13 +100,16 @@ export function Navbar({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="text-[16px] font-medium tracking-[-0.01em] text-ink">
-            MediScan AI
+          <span className="whitespace-nowrap text-[15px] font-medium tracking-[-0.01em] text-ink sm:text-[16px]">
+            {t.nav.brand}
           </span>
         </a>
 
         {/* Center Nav */}
-        <nav className="hidden items-center gap-5 lg:flex xl:gap-6" aria-label="Primary navigation">
+        <nav
+          className="hidden items-center gap-4 lg:flex xl:gap-6"
+          aria-label="Primary navigation"
+        >
           {navLinks.map((item) => (
             <a
               key={item.label}
@@ -98,28 +119,29 @@ export function Navbar({
                   onNavigateAnalyzer();
                 }
               }}
-              className="whitespace-nowrap text-[14px] font-medium leading-[1.4] text-body transition-colors hover:text-ink xl:text-[15px]"
+              className="whitespace-nowrap rounded-md px-1 py-1 text-[14px] font-medium leading-[1.4] text-[#4e4e4e] transition-colors hover:text-[#0c0a09] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524]"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Right Actions */}
-        <div className="hidden items-center gap-2.5 lg:flex">
+        {/* Right Actions (Desktop) */}
+        <div className="hidden items-center gap-2 lg:flex">
           {onOpenTimeline && (
             <button
               type="button"
               onClick={onOpenTimeline}
               aria-current={activeView === 'timeline' ? 'page' : undefined}
-              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-medium transition-colors cursor-pointer ${
+              aria-label={t.nav.openTimeline}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer ${
                 activeView === 'timeline'
                   ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
                   : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
               }`}
             >
               <TrendingUp size={14} strokeWidth={1.8} />
-              <span>Timeline</span>
+              <span>{t.nav.timeline}</span>
             </button>
           )}
           {onOpenHistory && (
@@ -128,13 +150,13 @@ export function Navbar({
               onClick={onOpenHistory}
               aria-label={
                 savedReportsCount > 0
-                  ? `Open saved reports history (${savedReportsCount})`
-                  : 'Open saved reports history'
+                  ? `${t.nav.openSavedReports} (${savedReportsCount})`
+                  : t.nav.openSavedReports
               }
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[14px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
             >
               <History size={14} strokeWidth={1.8} />
-              <span>History</span>
+              <span>{t.nav.history}</span>
               {savedReportsCount > 0 && (
                 <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#292524] px-1.5 font-mono text-[11px] font-medium leading-none text-[#ffffff]">
                   {savedReportsCount > 99 ? '99+' : savedReportsCount}
@@ -142,38 +164,42 @@ export function Navbar({
               )}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onLoadSample}
-            className="whitespace-nowrap px-1 text-[14px] font-medium text-ink transition-opacity hover:opacity-70 cursor-pointer xl:text-[15px]"
-          >
-            Sample Report
-          </button>
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              aria-label={t.nav.openGuide}
+              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e7e5e4] bg-[#ffffff] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
+            >
+              <HelpCircle size={14} strokeWidth={1.8} />
+              <span>{t.nav.guide}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onAnalyzeClick}
-            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-[14px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active cursor-pointer xl:px-5 xl:text-[15px]"
+            className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full bg-[#292524] px-4 text-[13px] font-medium leading-none text-[#ffffff] transition-colors hover:bg-[#0c0a09] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
           >
-            Analyze Report
+            {t.nav.analyzer}
           </button>
         </div>
 
-        {/* Mobile / Tablet Actions */}
-        <div className="flex items-center gap-2 lg:hidden">
+        {/* Mobile / Tablet Actions (safe down to 360px) */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           {onOpenTimeline && (
             <button
               type="button"
               onClick={onOpenTimeline}
               aria-current={activeView === 'timeline' ? 'page' : undefined}
-              aria-label="Open longitudinal timeline"
-              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+              aria-label={t.nav.openTimeline}
+              className={`inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer sm:px-3 ${
                 activeView === 'timeline'
                   ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
                   : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
               }`}
             >
               <TrendingUp size={15} strokeWidth={1.8} />
-              <span className="hidden sm:inline">Timeline</span>
+              <span className="hidden sm:inline">{t.nav.timeline}</span>
             </button>
           )}
           {onOpenHistory && (
@@ -182,15 +208,15 @@ export function Navbar({
               onClick={onOpenHistory}
               aria-label={
                 savedReportsCount > 0
-                  ? `Open saved reports history (${savedReportsCount})`
-                  : 'Open saved reports history'
+                  ? `${t.nav.openSavedReports} (${savedReportsCount})`
+                  : t.nav.openSavedReports
               }
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+              className="relative inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-2.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer sm:px-3"
             >
               <History size={15} strokeWidth={1.8} />
-              <span className="hidden sm:inline">History</span>
+              <span className="hidden sm:inline">{t.nav.history}</span>
               {savedReportsCount > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#292524] px-1.5 font-mono text-[11px] font-medium leading-none text-[#ffffff]">
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#292524] px-1 font-mono text-[10px] font-medium leading-none text-[#ffffff] sm:text-[11px]">
                   {savedReportsCount > 99 ? '99+' : savedReportsCount}
                 </span>
               )}
@@ -199,8 +225,9 @@ export function Navbar({
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-ink cursor-pointer"
-            aria-label="Toggle navigation menu"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e7e5e4] bg-[#ffffff] text-[#0c0a09] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? t.nav.menuClose : t.nav.menuOpen}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -209,8 +236,8 @@ export function Navbar({
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-b border-hairline bg-canvas px-4 py-4 lg:hidden">
-          <nav className="flex flex-col gap-3">
+        <div className="border-b border-hairline bg-canvas px-4 py-4 shadow-md lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navLinks.map((item) => (
               <a
                 key={item.label}
@@ -221,12 +248,12 @@ export function Navbar({
                     onNavigateAnalyzer();
                   }
                 }}
-                className="py-1.5 text-[15px] font-medium text-body hover:text-ink"
+                className="flex min-h-[44px] items-center rounded-xl px-2 text-[15px] font-medium text-[#292524] hover:bg-[#f0efed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524]"
               >
                 {item.label}
               </a>
             ))}
-            <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
+            <div className="mt-2 flex flex-wrap items-center gap-2.5 border-t border-hairline pt-3">
               {onOpenTimeline && (
                 <button
                   type="button"
@@ -235,14 +262,14 @@ export function Navbar({
                     onOpenTimeline();
                   }}
                   aria-current={activeView === 'timeline' ? 'page' : undefined}
-                  className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-4 text-[14px] font-medium ${
+                  className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border px-4 text-[14px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer ${
                     activeView === 'timeline'
                       ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
                       : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524]'
                   }`}
                 >
                   <TrendingUp size={14} strokeWidth={1.8} />
-                  <span>Timeline</span>
+                  <span>{t.nav.timeline}</span>
                 </button>
               )}
               {onOpenHistory && (
@@ -252,15 +279,28 @@ export function Navbar({
                     setMobileOpen(false);
                     onOpenHistory();
                   }}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[14px] font-medium text-[#292524]"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[14px] font-medium text-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                 >
                   <History size={14} strokeWidth={1.8} />
-                  <span>Saved Reports</span>
+                  <span>{t.nav.history}</span>
                   {savedReportsCount > 0 && (
                     <span className="rounded-full bg-[#292524] px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#ffffff]">
                       {savedReportsCount > 99 ? '99+' : savedReportsCount}
                     </span>
                   )}
+                </button>
+              )}
+              {onOpenGuide && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenGuide();
+                  }}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#ffffff] px-4 text-[14px] font-medium text-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
+                >
+                  <HelpCircle size={14} strokeWidth={1.8} />
+                  <span>{t.nav.guide}</span>
                 </button>
               )}
               <button
@@ -269,9 +309,9 @@ export function Navbar({
                   setMobileOpen(false);
                   onLoadSample();
                 }}
-                className="inline-flex h-10 items-center justify-center rounded-full border border-hairline-strong px-4 text-[15px] font-medium text-ink"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#d6d3d1] bg-[#ffffff] px-4 text-[14px] font-medium text-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
               >
-                Sample Report
+                {t.hero.ctaSample}
               </button>
               <button
                 type="button"
@@ -279,9 +319,9 @@ export function Navbar({
                   setMobileOpen(false);
                   onAnalyzeClick();
                 }}
-                className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-medium text-on-primary"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#292524] px-5 text-[14px] font-medium text-[#ffffff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
               >
-                Analyze Report
+                {t.hero.ctaUpload}
               </button>
             </div>
           </nav>

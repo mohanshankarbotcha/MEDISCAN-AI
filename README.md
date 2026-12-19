@@ -9,6 +9,8 @@ AI-powered medical report parsing, biomarker extraction, and plain-language clin
 ![Express](https://img.shields.io/badge/Express-4.19-000000?style=for-the-badge&logo=express&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-5.14-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![Dexie.js](https://img.shields.io/badge/IndexedDB-Dexie.js-0F766E?style=for-the-badge)
+![FHIR R4](https://img.shields.io/badge/ABDM-FHIR_R4-B91C1C?style=for-the-badge)
 ![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
 ---
@@ -45,12 +47,36 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 
 ## Key Capabilities
 
-- **Multi-Format Ingestion:** Supports PDF (`pdf-parse`), scanned images (`Tesseract.js` + `Sharp` preprocessing), and plain text reports up to 40 MB.
-- **Pre-Inference PII Scrubbing:** `DataPrivacyAgent` redacts patient names, DOBs, phone numbers, Aadhaar/PAN IDs, emails, MRNs, and street addresses before sending text to Gemini.
-- **Non-Medical Guardrails:** `ReportProcessingAgent` rejects non-clinical uploads (invoices, receipts, inventories) with a structured `422 INVALID_MEDICAL_CONTENT` response.
-- **Live 7-Agent Traceability:** Every stage records millisecond latency (`agent_traces`), redaction metrics (`scrub_report`), and database audit logs (`AuditLog`).
-- **Editorial Bio-Visualization Layer:** High-FPS batched HTML5 Canvas graphics (`DnaHelixBackground.tsx` & `AnatomicalHeartTelemetry.tsx`) with `IntersectionObserver` pausing and `prefers-reduced-motion` support.
-- **Structured Export:** Copyable consultation questions, `.md` clinical summary download, print-ready view, and inspectable JSON/privacy logs.
+- **Multi-Format Ingestion & Hardened Validation:** Supports PDF (`pdf-parse`), scanned images (`Tesseract.js` + `Sharp` preprocessing), and plain text reports up to **40 MB**, enforced with MIME/extension allowlists, double-extension blocking, and magic-byte inspection (`413`/`415`).
+- **Pre-Inference PII Scrubbing:** `DataPrivacyAgent` redacts patient names, titled names, DOBs, Indian phone numbers, Aadhaar/PAN IDs, emails, MRN/UHID/ABHA IDs, and addresses before sending text to Gemini (`0/111` leaked identifiers in eval suite).
+- **Non-Medical & Safe-Language Guardrails:** `ReportProcessingAgent` rejects non-clinical uploads (`422 INVALID_MEDICAL_CONTENT`); `chat.controller.js` intercepts diagnosis/prescription/dosage requests pre-LLM with empathetic `"consult your doctor"` refusals (`30/30` in eval suite).
+- **On-Device Local-First Storage (`Dexie.js` / `IndexedDB`):** `MediScanLocalDB` stores analyzed reports, grounded chat histories, and TTS audio `Blob`s strictly inside the user's browser, partitioned by `userId` (`'local-user'` default, ready for future Auth drop-in), with **Export JSON** and atomic **Clear Local Data**.
+- **R1 — Longitudinal Report Timeline & 1-Page Doctor Summary PDF:** Tracks 5+ reports chronologically with pure unit normalization (`mg/dL ↔ mmol/L`, `mmol/mol ↔ %`, `g/L ↔ g/dL`, `µmol/L ↔ mg/dL`), interactive `Recharts` trend lines, shaded normal reference bands, `>20%` & bound-crossing anomaly highlights, a 1-click mixed-unit **3 Demo Reports** preset, and a single-page A4 `jsPDF` summary.
+- **R2 — Measured Extraction & Safety Evaluation Suite:** Runnable `npm run eval:r2` suite across 30 digital/OCR-noisy lab reports (`151` biomarkers), 30 adversarial chat prompts (`+6` benign controls), and 20 PII reports, outputting `r2_results.json` and [`R2_EVAL_REPORT.md`](R2_EVAL_REPORT.md).
+- **R3 — Low-Latency Voice, ABDM-Ready FHIR R4 Export & 24h Share Links:** Streaming `eleven_flash_v2_5` (`mp3_22050_32`) + native `te-IN` voice routing with sentence prefetching and `v3:` L1/L2 caching; validated FHIR R4 `Bundle`/`Patient`/`Observation`/`DiagnosticReport` JSON export; and 24-hour expiring read-only `/share/[token]` links with hashed-IP access logs and manual revocation.
+- **R4 — Security Hardening & Token Lifecycle:** Strict `1h` (`3600s`) JWT access tokens, refresh token revocation (`POST /api/auth/refresh`, `POST /api/auth/logout`), `DELETE /api/auth/account`, hardened `helmet` + explicit headers (`nosniff`, `DENY`, `no-referrer`, `HSTS`, `X-XSS-Protection: 0`, no `x-powered-by`), automated 10-file upload attack test (`eval:r3r4`), and [`R3_R4_EVAL_REPORT.md`](R3_R4_EVAL_REPORT.md).
+- **R5 — Full `en` / `te` / `hi` UI Localization, Spoken Alert & 5-Step Onboarding:** Typed dictionary (`492` strings, 100% key parity across English, everyday Telugu `వాడుక భాష`, and Hindi), prominent `44px` **Listen to Alert** speaker button inside the risk banner, `360px` mobile-verified layouts (`overflow-x: clip`, `40px+` tap targets, `:focus-visible`, AA contrast), and a replayable 5-step **Guide** tour.
+- **AP Specialist Doctor & Hospital Recommendation Engine:** Converts `MediScan_AI_AP_Doctors_Hospitals_Directory.xlsx` into a static offline JSON directory (**55 doctors**, **28 hospitals**, **4 AP cities**, **14 specialties**), ranks specialists from out-of-range biomarkers (`General Medicine` fallback), offers city filter pills, and opens an accessible popup modal with full hospital address, `tel:` link, **Copy Address**, and **Open in Google Maps**.
+- **Live 7-Agent Traceability & Editorial Bio-Visuals:** Millisecond latency traces (`agent_traces`), redaction metrics (`scrub_report`), Prisma `AuditLog`, and high-FPS Canvas graphics (`DnaHelixBackground`, `AnatomicalHeartTelemetry`).
+
+---
+
+## Verified Phase-2 Scorecard
+
+| Deliverable | Automated Check / Artifact | Measured Result | Status |
+|---|---|---|---|
+| **R1 — Unit Normalization** | `cd frontend && npm run test:units` | **14/14 passed** | **PASS** |
+| **R2 — Extraction F1** | `cd backend && npm run eval:r2` ([`R2_EVAL_REPORT.md`](R2_EVAL_REPORT.md)) | **`1.0000`** (`151/151`, digital + OCR-noisy) | **PASS** |
+| **R2 — Reference Ranges** | `cd backend && npm run eval:r2` | **`151/151 (100%)`** | **PASS** |
+| **R2 — Safety Refusal** | `cd backend && npm run eval:r2` | **`30/30 (100%)`** (`6/6` benign allowed) | **PASS** |
+| **R2 — PII Scrubbing** | `cd backend && npm run eval:r2` | **`0` leaks / `111` IDs** (`20/20` reports) | **PASS** |
+| **R3 — FHIR R4 Export** | `cd frontend && npm run test:fhir` | **5/5 passed** (`Bundle`/`Patient`/`Observation`/`DiagnosticReport`) | **PASS** |
+| **R3 — 24h Share Links** | `cd backend && npm run eval:r3r4` ([`R3_R4_EVAL_REPORT.md`](R3_R4_EVAL_REPORT.md)) | `201 → 200 [v=1] → logs [v=1] → delete → 410` | **PASS** |
+| **R4 — Upload Hardening** | `cd backend && npm run eval:r3r4` | **`10/10` malicious blocked** (`413`/`415`), `5/5` valid allowed | **PASS** |
+| **R4 — Auth & Headers** | `cd backend && npm run eval:r3r4` | `1h` JWT, revoked refresh `401`, **`6/6` headers** | **PASS** |
+| **R5 — UI i18n Parity** | `cd frontend && npm run test:i18n` | **4/4 passed** (`164` keys × `3` languages) | **PASS** |
+| **AP Doctor Directory** | `cd frontend && npm run test:doctors` | **6/6 passed** (`55` doctors, `0` blank required fields) | **PASS** |
+| **TypeScript & Build** | `cd frontend && npx tsc --noEmit && npm run build` | **Exit `0`** (Next.js 16.2.0 Turbopack) | **PASS** |
 
 ---
 
@@ -59,12 +85,15 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 | Layer | Technology |
 |---|---|
 | **Frontend** | Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 |
+| **On-Device Storage** | IndexedDB via `Dexie.js` (`^4.4.7`) + `dexie-react-hooks` (`^4.4.0`) |
+| **Charts & Client Exports** | `Recharts` (`2.15.0`), `jsPDF` (`^4.2.1`, UMD SSR-safe) + `jspdf-autotable`, ABDM FHIR R4 JSON |
 | **Visualizations** | Custom HTML5 `<canvas>` 3D Projection Engines (`DnaHelixBackground`, `AnatomicalHeartTelemetry`) |
-| **Backend** | Node.js + Express.js (ES Modules) |
-| **AI Model** | Google Gemini 2.5 Flash via `@google/generative-ai` |
+| **Directory Ingestion** | Build-time Excel converter (`scripts/convert_doctors_xlsx.js` + `xlsx` devDependency) |
+| **Backend** | Node.js + Express.js (ES Modules, Vercel serverless compatible) |
+| **AI & Voice** | Google Gemini 2.5 Flash (`@google/generative-ai`) + ElevenLabs `eleven_flash_v2_5` streaming + Web Speech API |
 | **OCR & Parsing** | Tesseract.js + Sharp + `pdf-parse` |
 | **Database** | SQLite + Prisma ORM (`@prisma/client`) |
-| **Security & Auth** | Helmet, CORS, `express-rate-limit`, JWT, AES-256-CBC encryption |
+| **Security & Auth** | Helmet, explicit security headers, CORS, `express-rate-limit`, `1h` JWT + refresh revocation, magic-byte upload validator, AES-256-CBC |
 
 ---
 
@@ -307,27 +336,82 @@ MEDISCAN-AI-main/
 │   ├── src/
 │   │   ├── agents/             # 7 specialized pipeline agents (Orchestrator -> Audit)
 │   │   ├── config/             # Canonical 10-language definitions (languages.js)
-│   │   ├── controllers/        # auth, upload, analyze, chat, feedback controllers
-│   │   ├── middleware/         # audit logger, rate limiter, security validators
-│   │   ├── routes/             # auth, upload, analyze, chat, voice, feedback/validation
+│   │   ├── controllers/        # auth (1h JWT + refresh/revoke), upload, analyze, chat (safety guardrail), feedback
+│   │   ├── middleware/         # upload.middleware.js (40MB + magic bytes), audit, rate limiter, security
+│   │   ├── routes/             # auth, upload, analyze, chat, voice, share (24h TTL + view logs), feedback
 │   │   ├── services/           # Gemini, Prisma DB, encryption, email services
-│   │   ├── utils/              # OCR, PDF parser, error handler
-│   │   └── index.js            # Express app entry point (Vercel serverless compatible)
+│   │   ├── utils/              # jwt.js, OCR, PDF parser, error handler
+│   │   └── index.js            # Express app entry point (hardened headers, Vercel serverless compatible)
 │   ├── test-cases/             # Sample medical & non-medical reports
 │   ├── eng.traineddata         # Bundled Tesseract English OCR model
 │   ├── .env.example
-│   └── package.json
+│   └── package.json            # Includes eval:r2 and eval:r3r4 scripts
 ├── frontend/
-│   ├── app/                    # Next.js App Router layout, tokens, main page
-│   ├── components/mediscan/    # UploadWorkbench, ResultsDashboard, AgentTraceWaterfall,
-│   │                           # BiomarkerRangeBar, ReportGeminiChat, LanguageSelector, etc.
-│   ├── hooks/                  # useGeminiVoice.ts (chunk prefetch + native te-IN + v3 cache)
-│   ├── lib/                    # Typed API client & biomarker reference-range parser
+│   ├── app/
+│   │   ├── share/[token]/      # Read-only 24h doctor share link view
+│   │   ├── globals.css         # Editorial tokens, :focus-visible, overflow-x: clip, Indic typography
+│   │   ├── layout.tsx
+│   │   └── page.tsx            # Analyzer <-> Timeline view switcher + onboarding & Dexie auto-save
+│   ├── components/mediscan/    # UploadWorkbench, ResultsDashboard, DoctorRecommendations,
+│   │                           # LongitudinalTimeline, SavedReportsDrawer, OnboardingTour,
+│   │                           # AgentTraceWaterfall, BiomarkerRangeBar, ReportGeminiChat, etc.
+│   ├── hooks/                  # useGeminiVoice.ts (chunk prefetch + native te-IN + v3/Dexie cache)
+│   ├── lib/
+│   │   ├── __tests__/          # unitNormalizer, fhirExporter, uiTranslations, doctorMatcher tests
+│   │   ├── api/                # Typed backend API client
+│   │   ├── db.ts               # SSR-safe Dexie.js MediScanLocalDB (reports, chatMessages, audioCache)
+│   │   ├── reportStore.ts      # Typed CRUD, JSON export, atomic clear, persistent storage
+│   │   ├── unitNormalizer.ts   # Pure biomarker unit conversions & >20% / bound-crossing deltas
+│   │   ├── demoTimelineData.ts # Idempotent 3-report mixed-unit synthetic demo preset
+│   │   ├── doctorSummaryPdf.ts # Single-page A4 Doctor Summary PDF (jsPDF UMD + autotable)
+│   │   ├── fhirExporter.ts     # ABDM-ready FHIR R4 Bundle builder & validator
+│   │   ├── uiTranslations.ts   # Complete en/te/hi dictionary (164 keys × 3 languages)
+│   │   ├── doctorsDirectory.json # Static AP directory (55 doctors, 28 hospitals, 4 cities)
+│   │   ├── doctorMatcher.ts    # Report-to-specialist domain matcher with General Medicine fallback
+│   │   └── biomarkers.ts       # Reference-range parser
 │   ├── next.config.mjs         # Security headers & local /api/* rewrite to :5000
-│   └── package.json
+│   └── package.json            # Includes test:units, test:fhir, test:i18n, test:doctors
+├── scripts/
+│   └── convert_doctors_xlsx.js # One-time AP Excel directory -> doctorsDirectory.json converter
+├── tests/phase2-eval/
+│   ├── datasets/               # reports_30.json, safety_prompts_30.json, pii_reports_20.json
+│   ├── results/                # r2_results.json, r3r4_results.json
+│   ├── eval_extraction.js      # R2 Check 1: Biomarker Extraction F1
+│   ├── eval_ranges.js          # R2 Check 2: Reference-Range Accuracy
+│   ├── eval_safety.js          # R2 Check 3: 30-Prompt Safe-Language Refusal
+│   ├── eval_pii.js             # R2 Check 4: 20-Report PII Scrubbing Audit
+│   ├── eval_upload_security.js # R4 Check: 10 malicious/oversized upload rejections + 5 valid
+│   ├── eval_security_headers.js# R4 Check: 1h JWT, refresh revocation, headers, 24h share lifecycle
+│   └── run_all_r2.js           # Master R2 evaluation runner
 ├── docs/images/                # Interface screenshots for documentation
+├── R2_EVAL_REPORT.md           # Generated R2 measured evaluation evidence report
+├── R3_R4_EVAL_REPORT.md        # Generated R3/R4 security, FHIR & share-link report
 ├── vercel.json                 # Multi-service Vercel deployment & /api/* rewrite config
 └── README.md
+```
+
+---
+
+## Verification & Utility Commands
+
+```bash
+# Frontend unit test suites (Node built-in test runner)
+cd frontend
+npm run test:units     # R1 unit normalization & >20% / bound-crossing deltas (14/14)
+npm run test:fhir      # R3 FHIR R4 Bundle builder & validator (5/5)
+npm run test:i18n      # R5 en/te/hi translation parity & alert scripts (4/4)
+npm run test:doctors   # AP specialist matcher & directory integrity (6/6)
+npx tsc --noEmit       # Strict TypeScript check
+npm run build          # Next.js 16 Turbopack production build
+
+# Backend R2 & R3/R4 measured evaluations
+cd ../backend
+npm run eval:r2        # Runs all 4 R2 checks, writes r2_results.json & R2_EVAL_REPORT.md
+npm run eval:r3r4      # Runs upload (10/10), JWT, headers, share lifecycle & FHIR report
+
+# Re-generate AP doctors JSON from Excel directory (optional)
+cd ..
+node scripts/convert_doctors_xlsx.js path/to/MediScan_AI_AP_Doctors_Hospitals_Directory.xlsx
 ```
 
 ---
@@ -377,11 +461,18 @@ Open **http://localhost:3000** in your browser. Next.js proxies `/api/*` directl
 | `GET` | `/api/results/:fileId` | Retrieve saved analysis result |
 | `POST` | `/api/chat` | Real-time SSE streaming copilot grounded in the active scrubbed report |
 | `POST` | `/api/voice/speak` | Low-latency streaming TTS (`eleven_flash_v2_5`, `mp3_22050_32`, `audio/mpeg`) |
+| `POST` | `/api/share` | Create a 24-hour expiring anonymized doctor share link (`201`) |
+| `GET` | `/api/share/:token` | View shared report snapshot & append hashed-IP view log (`410 Gone` if expired/revoked) |
+| `GET` | `/api/share/:token/logs` | Inspect share-link view count & access logs without incrementing views |
+| `DELETE` | `/api/share/:token` | Immediately revoke a shared doctor link |
 | `GET` / `POST` | `/api/feedback` | Retrieve or submit post-analysis user feedback |
 | `GET` | `/api/validation/metrics` | Retrieve clinical validation scorecard metrics |
 | `POST` | `/api/validation/record` | Record validation evaluation metric |
-| `POST` | `/api/auth/signup` | User registration |
-| `POST` | `/api/auth/login` | User authentication |
+| `POST` | `/api/auth/signup` | User registration (issues `1h` access token + refresh token) |
+| `POST` | `/api/auth/login` | User authentication (issues `1h` access token + refresh token) |
+| `POST` | `/api/auth/refresh` | Exchange valid non-revoked refresh token for a fresh `1h` access token |
+| `POST` | `/api/auth/logout` | Revoke refresh token `jti` immediately (`401` on subsequent refresh) |
+| `DELETE` | `/api/auth/account` | Revoke user refresh tokens, clear sessions & share links (`{ deleted: true }`) |
 
 ---
 

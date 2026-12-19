@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, FileText, X, AlertCircle, ShieldAlert, Loader2, ArrowRight } from 'lucide-react';
+import { Upload, FileText, X, AlertCircle, ShieldAlert, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { AgentTraceStep, SampleReport } from '@/lib/api/mediscan';
 import { getUiLabels, type SupportedLanguageCode } from '@/lib/config/languages';
+import { getUiStrings } from '@/lib/uiTranslations';
 import { AgentTraceWaterfall } from './AgentTraceWaterfall';
 import { LanguageSelector } from './LanguageSelector';
 
@@ -34,6 +35,7 @@ interface UploadWorkbenchProps {
   totalDurationMs?: number;
   selectedLanguage: SupportedLanguageCode;
   onLanguageChange: (language: SupportedLanguageCode) => void;
+  language?: string;
 }
 
 const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt'];
@@ -64,6 +66,21 @@ function getFileTypeLabel(file: File): string {
   return 'Plain Text Report';
 }
 
+function getLocalizedSampleLabel(sample: SampleReport, t: ReturnType<typeof getUiStrings>): string {
+  const id = (sample.id || '').toLowerCase();
+  const label = (sample.label || '').toLowerCase();
+  if (id.includes('non-medical') || label.includes('non-medical')) {
+    return t.upload.sampleNonMedical;
+  }
+  if (id.includes('cbc') || id.includes('anemia') || label.includes('cbc')) {
+    return t.upload.sampleCbc;
+  }
+  if (id.includes('diabet') || id.includes('glucose') || id.includes('hba1c') || label.includes('diabet')) {
+    return t.upload.sampleDiabetes;
+  }
+  return sample.label;
+}
+
 export function UploadWorkbench({
   selectedFile,
   pastedText,
@@ -82,10 +99,14 @@ export function UploadWorkbench({
   totalDurationMs,
   selectedLanguage,
   onLanguageChange,
+  language,
 }: UploadWorkbenchProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const effectiveLanguage = language ?? selectedLanguage ?? 'en';
+  const t = getUiStrings(effectiveLanguage);
   const labels = getUiLabels(selectedLanguage);
 
   const validateFile = (file: File | undefined | null) => {
@@ -98,12 +119,12 @@ export function UploadWorkbench({
     const mimeValid = !file.type || ALLOWED_MIME_TYPES.includes(file.type);
 
     if (!extValid && !mimeValid) {
-      setLocalError('Unsupported format. Upload a PDF, PNG, JPG, WEBP, or TXT medical report.');
+      setLocalError(`${t.upload.dropHint} (${t.upload.supportedFormats})`);
       return;
     }
 
     if (file.size < MIN_FILE_BYTES || file.size > MAX_FILE_BYTES) {
-      setLocalError('File size must be between 100 bytes and 40 MB.');
+      setLocalError(t.upload.fileLimitNote);
       return;
     }
 
@@ -121,9 +142,18 @@ export function UploadWorkbench({
     ((inputMode === 'file' && selectedFile !== null) ||
       (inputMode === 'text' && pastedText.trim().length >= 20));
 
+  const handleRunClick = () => {
+    if (!canRun && !isProcessing) {
+      setLocalError(t.upload.errorEmpty);
+      return;
+    }
+    setLocalError(null);
+    onRunAnalysis();
+  };
+
   const displayError: WorkbenchErrorBanner | null =
     errorBanner ||
-    (localError ? { title: 'Invalid file', message: localError, code: 'CLIENT_VALIDATION' } : null);
+    (localError ? { title: t.upload.supportedFormats, message: localError, code: 'CLIENT_VALIDATION' } : null);
 
   const isRejectionError = Boolean(
     displayError &&
@@ -152,19 +182,19 @@ export function UploadWorkbench({
       />
       <button
         type="button"
-        onClick={onRunAnalysis}
+        onClick={handleRunClick}
         disabled={!canRun}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
+        className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-primary px-5 py-2 text-[15px] font-medium leading-snug text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
       >
         {isProcessing ? (
           <>
-            <Loader2 size={15} className="animate-spin" />
-            <span data-lang={selectedLanguage}>{labels.analyzing}</span>
+            <Loader2 size={15} className="shrink-0 animate-spin" aria-hidden="true" />
+            <span data-lang={effectiveLanguage}>{t.upload.analyzing}</span>
           </>
         ) : (
           <>
-            <span data-lang={selectedLanguage}>{labels.runAnalysis}</span>
-            <ArrowRight size={15} />
+            <span data-lang={effectiveLanguage}>{t.upload.runAnalysis}</span>
+            <ArrowRight size={15} className="shrink-0" aria-hidden="true" />
           </>
         )}
       </button>
@@ -172,63 +202,74 @@ export function UploadWorkbench({
   );
 
   return (
-    <section id="workbench" className="py-16 sm:py-24">
+    <section
+      id="workbench"
+      data-lang={effectiveLanguage}
+      className="overflow-x-clip py-16 sm:py-24"
+    >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         {/* Section Intro */}
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <span className="caption-uppercase text-muted">CLINICAL WORKBENCH</span>
-            <h2 className="display-lg mt-2 text-ink">
-              Submit a report, <em className="font-light italic">inspect every step.</em>
+          <div className="min-w-0">
+            <span className="caption-uppercase text-[#57534e]">{t.upload.eyebrow}</span>
+            <h2 className="display-lg mt-2 break-words text-ink">
+              {t.upload.title}
             </h2>
           </div>
-          <p className="body-sm max-w-md text-muted">
-            Supports lab PDFs, scanned photos via Tesseract OCR, or plain-text reports.
-            All seven agents execute sequentially with live timing.
+          <p className="body-sm max-w-md text-[#57534e]">
+            {t.upload.subtitle}
           </p>
         </div>
 
         {/* Split-Pane Workbench */}
-        <div className="rounded-2xl border border-hairline bg-surface-card p-5 sm:p-8">
+        <div className="rounded-2xl border border-hairline bg-surface-card p-4 sm:p-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left Pane: Document Intake */}
-            <div className="flex flex-col justify-between lg:col-span-6">
+            <div className="flex min-w-0 flex-col justify-between lg:col-span-6">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline-soft pb-4">
-                  <div>
-                    <p className="caption-uppercase text-muted">DOCUMENT INTAKE</p>
-                    <h3 className="title-md mt-1 text-ink">Upload or paste report</h3>
+                  <div className="min-w-0">
+                    <p className="caption-uppercase text-[#57534e]">{t.upload.supportedFormats}</p>
+                    <h3 className="title-md mt-1 text-ink">{t.upload.fileLimitNote}</h3>
                   </div>
 
                   {/* Mode Switch */}
-                  <div className="inline-flex rounded-full border border-hairline bg-canvas-soft p-0.5">
+                  <div
+                    role="tablist"
+                    aria-label={t.upload.eyebrow}
+                    className="inline-flex rounded-full border border-hairline bg-canvas-soft p-0.5"
+                  >
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={inputMode === 'file'}
                       onClick={() => {
                         onInputModeChange('file');
                         setLocalError(null);
                       }}
-                      className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                      className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                         inputMode === 'file'
                           ? 'bg-primary text-on-primary'
-                          : 'text-body hover:text-ink'
+                          : 'text-[#4e4e4e] hover:text-ink'
                       }`}
                     >
-                      File Upload
+                      {t.upload.tabFile}
                     </button>
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={inputMode === 'text'}
                       onClick={() => {
                         onInputModeChange('text');
                         setLocalError(null);
                       }}
-                      className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                      className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                         inputMode === 'text'
                           ? 'bg-primary text-on-primary'
-                          : 'text-body hover:text-ink'
+                          : 'text-[#4e4e4e] hover:text-ink'
                       }`}
                     >
-                      Paste Text
+                      {t.upload.tabText}
                     </button>
                   </div>
                 </div>
@@ -250,6 +291,7 @@ export function UploadWorkbench({
                         <div
                           role="button"
                           tabIndex={0}
+                          aria-label={t.upload.dropTitle}
                           onClick={() => fileInputRef.current?.click()}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -263,27 +305,27 @@ export function UploadWorkbench({
                           }}
                           onDragLeave={() => setIsDragging(false)}
                           onDrop={handleDrop}
-                          className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${
+                          className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center transition-colors sm:px-6 ${
                             isDragging
                               ? 'border-primary bg-surface-strong/60'
-                              : 'border-hairline-strong bg-canvas-soft hover:border-muted'
+                              : 'border-hairline-strong bg-canvas-soft hover:border-[#57534e]'
                           }`}
                         >
                           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-strong text-ink">
-                            <Upload size={18} strokeWidth={1.6} />
+                            <Upload size={18} strokeWidth={1.6} aria-hidden="true" />
                           </div>
                           <p className="mt-4 text-[15px] font-medium text-ink">
-                            Drop a medical report here, or browse
+                            {t.upload.dropTitle}
                           </p>
-                          <p className="caption mt-1 text-muted">
-                            PDF, PNG, JPG, WEBP, or TXT · Up to 40 MB
+                          <p className="caption mt-1 text-[#57534e]">
+                            {t.upload.dropHint} · {t.upload.fileLimitNote}
                           </p>
                         </div>
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                           <span
-                            data-lang={selectedLanguage}
-                            className="text-[12px] font-medium text-muted"
+                            data-lang={effectiveLanguage}
+                            className="text-[12px] font-medium text-[#57534e]"
                           >
                             {labels.outputLanguage}
                           </span>
@@ -291,21 +333,28 @@ export function UploadWorkbench({
                         </div>
                       </>
                     ) : (
-                      <div className="rounded-xl border border-hairline bg-canvas-soft p-5">
+                      <div className="rounded-xl border border-hairline bg-canvas-soft p-4 sm:p-5">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3.5 min-w-0">
+                          <div className="flex min-w-0 items-start gap-3.5">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-strong text-ink">
-                              <FileText size={18} strokeWidth={1.6} />
+                              <FileText size={18} strokeWidth={1.6} aria-hidden="true" />
                             </div>
                             <div className="min-w-0">
+                              <p className="text-[12px] font-medium text-[#57534e]">
+                                {t.upload.selectedFileLabel}
+                              </p>
                               <p className="truncate text-[15px] font-medium text-ink">
                                 {selectedFile.name}
                               </p>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted font-mono">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[12px] text-[#57534e]">
                                 <span>{formatFileSize(selectedFile.size)}</span>
-                                <span>·</span>
+                                <span aria-hidden="true">·</span>
                                 <span>{getFileTypeLabel(selectedFile)}</span>
                               </div>
+                              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#16a34a]/10 px-2.5 py-0.5 text-[12px] font-medium text-[#15803d]">
+                                <CheckCircle2 size={12} aria-hidden="true" />
+                                {t.upload.readyBadge}
+                              </span>
                             </div>
                           </div>
 
@@ -317,10 +366,10 @@ export function UploadWorkbench({
                               if (fileInputRef.current) fileInputRef.current.value = '';
                             }}
                             disabled={isProcessing}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted hover:border-hairline-strong hover:text-ink disabled:opacity-50 cursor-pointer"
-                            aria-label="Remove selected file"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline text-[#57534e] hover:border-hairline-strong hover:text-ink disabled:opacity-50 cursor-pointer"
+                            aria-label={t.upload.removeFile}
                           >
-                            <X size={14} />
+                            <X size={16} aria-hidden="true" />
                           </button>
                         </div>
 
@@ -329,9 +378,9 @@ export function UploadWorkbench({
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={isProcessing}
-                            className="text-[14px] font-medium text-muted hover:text-ink disabled:opacity-50 cursor-pointer"
+                            className="inline-flex min-h-[40px] items-center text-[14px] font-medium text-[#57534e] hover:text-ink disabled:opacity-50 cursor-pointer"
                           >
-                            Choose another file
+                            {t.upload.changeFile}
                           </button>
                           {renderAnalysisActions()}
                         </div>
@@ -345,13 +394,15 @@ export function UploadWorkbench({
                       onChange={(e) => {
                         onPastedTextChange(e.target.value);
                         onClearError();
+                        setLocalError(null);
                       }}
                       rows={8}
-                      placeholder="Paste lab report text here (e.g., Hemoglobin 8.4 g/dL, Reference Range 13.0 - 17.0 g/dL)..."
-                      className="w-full rounded-lg border border-hairline-strong bg-surface-card p-3.5 font-mono text-[13px] leading-relaxed text-ink placeholder:text-muted-soft focus:border-2 focus:border-ink focus:outline-none"
+                      aria-label={t.upload.tabText}
+                      placeholder={t.upload.pastePlaceholder}
+                      className="w-full rounded-lg border border-hairline-strong bg-surface-card p-3.5 font-mono text-[13px] leading-relaxed text-ink placeholder:text-[#777169] focus:border-ink"
                     />
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                      <span className="font-mono text-[12px] text-muted">
+                      <span className="font-mono text-[12px] text-[#57534e]">
                         {pastedText.trim().length} characters
                       </span>
                       {renderAnalysisActions()}
@@ -364,11 +415,11 @@ export function UploadWorkbench({
                   <div
                     role="alert"
                     data-testid="non-medical-rejection-notice"
-                    className="mt-5 rounded-xl border border-hairline border-l-4 border-l-[#dc2626] bg-surface-card p-5"
+                    className="mt-5 rounded-xl border border-hairline border-l-4 border-l-[#dc2626] bg-surface-card p-4 sm:p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="caption-uppercase inline-flex items-center gap-1.5 rounded-full border border-[#dc2626]/30 bg-[#dc2626]/[0.06] px-2.5 py-1 text-[11px] text-[#dc2626]">
-                        <ShieldAlert size={13} strokeWidth={1.8} />
+                      <span className="caption-uppercase inline-flex items-center gap-1.5 rounded-full border border-[#dc2626]/30 bg-[#dc2626]/[0.06] px-2.5 py-1 text-[11px] text-[#b91c1c]">
+                        <ShieldAlert size={13} strokeWidth={1.8} aria-hidden="true" />
                         NON-MEDICAL DOCUMENT REJECTED
                       </span>
                       {displayError.detectedDocumentCategory && (
@@ -382,14 +433,14 @@ export function UploadWorkbench({
                       {displayError.title || 'This file is not an authentic medical report.'}
                     </h4>
 
-                    <p className="mt-1.5 font-sans text-[14px] font-normal leading-relaxed text-body">
+                    <p className="mt-1.5 font-sans text-[14px] font-normal leading-relaxed text-[#4e4e4e]">
                       {displayError.rejectionReason || displayError.message}
                     </p>
 
                     {displayError.rejectionReason &&
                       displayError.message &&
                       displayError.rejectionReason !== displayError.message && (
-                        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-[#57534e]">
                           {displayError.message}
                         </p>
                       )}
@@ -399,10 +450,10 @@ export function UploadWorkbench({
                         type="button"
                         onClick={handleUploadValidReport}
                         disabled={isProcessing}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-primary px-5 py-2 text-[15px] font-medium leading-snug text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
                       >
-                        <Upload size={14} strokeWidth={1.8} />
-                        <span>Upload Valid Medical Report</span>
+                        <Upload size={14} strokeWidth={1.8} aria-hidden="true" />
+                        <span>{t.hero.ctaUpload}</span>
                       </button>
                       <button
                         type="button"
@@ -410,7 +461,7 @@ export function UploadWorkbench({
                           setLocalError(null);
                           onClearError();
                         }}
-                        className="text-[13px] font-medium text-muted hover:text-ink cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center px-2 text-[13px] font-medium text-[#57534e] hover:text-ink cursor-pointer"
                       >
                         Dismiss
                       </button>
@@ -424,20 +475,21 @@ export function UploadWorkbench({
                     <div className="flex items-start gap-3">
                       <AlertCircle
                         size={17}
-                        className="mt-0.5 shrink-0 text-[#dc2626]"
+                        className="mt-0.5 shrink-0 text-[#b91c1c]"
+                        aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[14px] font-medium text-[#dc2626]">
+                          <p className="text-[14px] font-medium text-[#b91c1c]">
                             {displayError.title}
                           </p>
                           {displayError.code && (
-                            <span className="rounded-full border border-[#dc2626]/25 px-2 py-0.5 font-mono text-[11px] text-[#dc2626]">
+                            <span className="rounded-full border border-[#dc2626]/25 px-2 py-0.5 font-mono text-[11px] text-[#b91c1c]">
                               {displayError.code}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-[13px] leading-relaxed text-body">
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#4e4e4e]">
                           {displayError.message}
                         </p>
                       </div>
@@ -448,56 +500,29 @@ export function UploadWorkbench({
 
               {/* Quick-Load Sample Test Cases */}
               <div className="mt-6 border-t border-hairline-soft pt-5">
-                <p className="caption-uppercase text-muted">
-                  QUICK-LOAD REPOSITORY TEST CASES
+                <p className="caption-uppercase text-[#57534e]">
+                  {t.hero.ctaSample}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {samples.map((sample) => {
                     const isActiveSample = activeSampleId === sample.id && isProcessing;
-                    const renderAnalysisActions = () => (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <LanguageSelector
-        value={selectedLanguage}
-        onChange={onLanguageChange}
-        disabled={isProcessing}
-        align="right"
-      />
-      <button
-        type="button"
-        onClick={onRunAnalysis}
-        disabled={!canRun}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[15px] font-medium leading-none text-on-primary transition-colors hover:bg-primary-active disabled:opacity-50 cursor-pointer"
-      >
-        {isProcessing ? (
-          <>
-            <Loader2 size={15} className="animate-spin" />
-            <span data-lang={selectedLanguage}>{labels.analyzing}</span>
-          </>
-        ) : (
-          <>
-            <span data-lang={selectedLanguage}>{labels.runAnalysis}</span>
-            <ArrowRight size={15} />
-          </>
-        )}
-      </button>
-    </div>
-  );
-
-  return (
+                    return (
                       <button
                         key={sample.id}
                         type="button"
                         onClick={() => onRunSample(sample)}
                         disabled={isProcessing}
                         title={sample.description}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer ${
+                        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer ${
                           sample.id === 'non-medical-check'
-                            ? 'border-hairline-strong bg-canvas-soft text-muted hover:border-[#dc2626]/50 hover:text-ink'
+                            ? 'border-hairline-strong bg-canvas-soft text-[#57534e] hover:border-[#dc2626]/50 hover:text-ink'
                             : 'border-hairline-strong bg-surface-card text-ink hover:border-primary hover:bg-surface-strong/50'
                         }`}
                       >
-                        {isActiveSample && <Loader2 size={12} className="animate-spin" />}
-                        <span>{sample.label}</span>
+                        {isActiveSample && (
+                          <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden="true" />
+                        )}
+                        <span>{getLocalizedSampleLabel(sample, t)}</span>
                       </button>
                     );
                   })}
@@ -506,7 +531,7 @@ export function UploadWorkbench({
             </div>
 
             {/* Right Pane: Live 7-Agent Trace */}
-            <div className="border-t border-hairline pt-6 lg:col-span-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+            <div className="min-w-0 border-t border-hairline pt-6 lg:col-span-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
               <AgentTraceWaterfall
                 traces={traces}
                 totalDurationMs={totalDurationMs}

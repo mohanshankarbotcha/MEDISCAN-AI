@@ -20,6 +20,7 @@ import {
   downloadLocalDataBackup,
   getTimelineReports,
 } from '@/lib/reportStore';
+import { getUiStrings } from '@/lib/uiTranslations';
 
 export interface SavedReportsDrawerProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export interface SavedReportsDrawerProps {
   onSelectReport: (report: StoredReport) => void;
   onDeleteReport?: (reportId: string, wasActive: boolean) => void;
   onClearAllData?: () => void;
+  language?: string;
 }
 
 type DrawerNotice = {
@@ -35,14 +37,20 @@ type DrawerNotice = {
   message: string;
 };
 
+function normalizeUiLangAttr(language?: string): string {
+  const base = (language || 'en').trim().toLowerCase().split(/[-_]/)[0];
+  if (base === 'te' || base === 'hi') return base;
+  return 'en';
+}
+
 function getRiskBadgeClass(level: StoredReport['riskLevel']): string {
   if (level === 'High') {
-    return 'border-[#dc2626]/30 bg-[#dc2626]/10 text-[#dc2626]';
+    return 'border-[#dc2626]/30 bg-[#dc2626]/10 text-[#b91c1c]';
   }
   if (level === 'Medium') {
-    return 'border-[#d97706]/30 bg-[#d97706]/10 text-[#d97706]';
+    return 'border-[#d97706]/30 bg-[#d97706]/10 text-[#b45309]';
   }
-  return 'border-[#16a34a]/30 bg-[#16a34a]/10 text-[#16a34a]';
+  return 'border-[#16a34a]/30 bg-[#16a34a]/10 text-[#15803d]';
 }
 
 export function SavedReportsDrawer({
@@ -52,6 +60,7 @@ export function SavedReportsDrawer({
   onSelectReport,
   onDeleteReport,
   onClearAllData,
+  language = 'en',
 }: SavedReportsDrawerProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const noticeTimerRef = useRef<number | null>(null);
@@ -63,20 +72,27 @@ export function SavedReportsDrawer({
   const [isExporting, setIsExporting] = useState(false);
   const [notice, setNotice] = useState<DrawerNotice | null>(null);
 
+  const t = useMemo(() => getUiStrings(language), [language]);
+  const langAttr = normalizeUiLangAttr(language);
+
   const timelineReports = useLiveQuery(
     () => (isIndexedDBAvailable() ? getTimelineReports() : Promise.resolve([])),
     [],
     []
   );
 
-  // `getTimelineReports()` returns chronological ascending order for R1 trend charts.
-  // Reverse a shallow copy so the history drawer presents the newest reports first.
   const reports = useMemo(() => {
     if (!Array.isArray(timelineReports) || timelineReports.length === 0) {
       return [];
     }
     return [...timelineReports].reverse();
   }, [timelineReports]);
+
+  const getRiskLabel = (level: StoredReport['riskLevel']): string => {
+    if (level === 'High') return t.dashboard.riskHigh;
+    if (level === 'Medium') return t.dashboard.riskMedium;
+    return t.dashboard.riskLow;
+  };
 
   const showNotice = (next: DrawerNotice) => {
     if (noticeTimerRef.current !== null) {
@@ -144,12 +160,12 @@ export function SavedReportsDrawer({
     try {
       const fileName = await downloadLocalDataBackup();
       if (fileName) {
-        showNotice({ kind: 'success', message: `Exported ${fileName}` });
+        showNotice({ kind: 'success', message: t.history.exportedNotice });
       } else {
-        showNotice({ kind: 'error', message: 'Export is unavailable in this browser.' });
+        showNotice({ kind: 'error', message: t.history.emptyTitle });
       }
     } catch {
-      showNotice({ kind: 'error', message: 'Could not export local data backup.' });
+      showNotice({ kind: 'error', message: t.history.emptyTitle });
     } finally {
       setIsExporting(false);
     }
@@ -163,9 +179,9 @@ export function SavedReportsDrawer({
       await deleteReportById(report.reportId);
       setConfirmDeleteId(null);
       onDeleteReport?.(report.reportId, wasActive);
-      showNotice({ kind: 'success', message: 'Report removed from this device.' });
+      showNotice({ kind: 'success', message: t.history.deletedNotice });
     } catch {
-      showNotice({ kind: 'error', message: 'Could not delete this report.' });
+      showNotice({ kind: 'error', message: t.history.deleteReport });
     } finally {
       setDeletingId(null);
     }
@@ -179,25 +195,25 @@ export function SavedReportsDrawer({
       setIsClearConfirmOpen(false);
       setConfirmDeleteId(null);
       onClearAllData?.();
-      showNotice({ kind: 'success', message: 'All local reports, chats, and audio cleared.' });
+      showNotice({ kind: 'success', message: t.history.clearedNotice });
     } catch {
-      showNotice({ kind: 'error', message: 'Could not clear local storage.' });
+      showNotice({ kind: 'error', message: t.history.clearAll });
     } finally {
       setIsClearingAll(false);
     }
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex justify-end">
+    <div className="no-print fixed inset-0 z-50 flex justify-end" data-lang={langAttr}>
       {/* Backdrop */}
       <button
         type="button"
-        aria-label="Close saved reports drawer"
+        aria-label={t.history.close}
         onClick={() => {
           if (isClearingAll) return;
           onClose();
         }}
-        className="fixed inset-0 bg-[#0c0a09]/30 backdrop-blur-[2px] transition-opacity cursor-pointer"
+        className="fixed inset-0 bg-[#0c0a09]/35 backdrop-blur-[2px] transition-opacity cursor-pointer"
       />
 
       {/* Slide-over Panel */}
@@ -208,23 +224,23 @@ export function SavedReportsDrawer({
         className="relative z-10 flex h-full w-full max-w-[440px] flex-col border-l border-[#e7e5e4] bg-[#f5f5f5] shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#e7e5e4] bg-[#ffffff] px-6 py-5">
-          <div>
-            <div className="flex items-center gap-2 text-[#777169]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#e7e5e4] bg-[#ffffff] px-5 py-5 sm:px-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[#57534e]">
               <History size={14} strokeWidth={1.8} />
-              <span className="caption-uppercase">On-Device History</span>
+              <span className="caption-uppercase">{t.history.newestFirst}</span>
             </div>
             <h2
               id="saved-reports-drawer-title"
               className="display-sm mt-1 text-[#0c0a09]"
             >
-              Saved reports{' '}
-              <span className="font-mono text-[15px] font-normal text-[#777169]">
+              {t.history.title}{' '}
+              <span className="font-mono text-[15px] font-normal text-[#57534e]">
                 ({reports.length})
               </span>
             </h2>
-            <p className="mt-1 text-[13px] leading-[1.45] text-[#777169]">
-              Newest first · Stored privately in your browser (IndexedDB)
+            <p className="mt-1 text-[13px] leading-[1.45] text-[#57534e]">
+              {t.history.subtitle}
             </p>
           </div>
 
@@ -232,8 +248,8 @@ export function SavedReportsDrawer({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close saved reports"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e7e5e4] bg-[#f5f5f5] text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+            aria-label={t.history.close}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e7e5e4] bg-[#f5f5f5] text-[#292524] transition-colors hover:border-[#292524] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -243,45 +259,44 @@ export function SavedReportsDrawer({
         {notice && (
           <div
             role={notice.kind === 'error' ? 'alert' : 'status'}
-            className={`mx-5 mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] ${
+            className={`mx-4 mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] sm:mx-5 ${
               notice.kind === 'error'
-                ? 'border-[#dc2626]/30 bg-[#ffffff] text-[#dc2626]'
+                ? 'border-[#dc2626]/30 bg-[#ffffff] text-[#b91c1c]'
                 : 'border-[#e7e5e4] bg-[#ffffff] text-[#292524]'
             }`}
           >
             {notice.kind === 'error' ? (
               <AlertTriangle size={14} className="shrink-0" />
             ) : (
-              <Check size={14} className="shrink-0 text-[#16a34a]" />
+              <Check size={14} className="shrink-0 text-[#15803d]" />
             )}
-            <span className="truncate">{notice.message}</span>
+            <span className="min-w-0 truncate">{notice.message}</span>
           </div>
         )}
 
         {/* Reports List */}
-        <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-5">
           {reports.length === 0 ? (
             <div className="rounded-2xl border border-[#e7e5e4] bg-[#ffffff] px-6 py-10 text-center">
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#f0efed] text-[#292524]">
                 <FileText size={18} strokeWidth={1.6} />
               </div>
               <h3 className="mt-4 font-serif text-[22px] font-light text-[#0c0a09]">
-                No saved reports yet
+                {t.history.emptyTitle}
               </h3>
-              <p className="mx-auto mt-2 max-w-[280px] text-[14px] leading-[1.55] text-[#777169]">
-                Every medical report you analyze is saved locally on this device so you can reopen
-                findings instantly with zero cloud retention.
+              <p className="mx-auto mt-2 max-w-[280px] text-[14px] leading-[1.55] text-[#57534e]">
+                {t.history.emptyState}
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-[#292524] px-5 text-[14px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] cursor-pointer"
+                className="mt-5 inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#292524] px-5 text-[14px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
               >
-                Analyze a Report
+                {t.nav.analyzer}
               </button>
             </div>
           ) : (
-            <ul className="space-y-3" aria-label="Saved medical reports">
+            <ul className="space-y-3" aria-label={t.history.title}>
               {reports.map((report) => {
                 const isActive = Boolean(activeReportId && activeReportId === report.reportId);
                 const isConfirming = confirmDeleteId === report.reportId;
@@ -303,11 +318,12 @@ export function SavedReportsDrawer({
                           onSelectReport(report);
                           onClose();
                         }}
-                        className="min-w-0 flex-1 text-left focus:outline-none cursor-pointer"
+                        aria-label={`${t.history.openReport}: ${report.fileName}`}
+                        className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                         aria-current={isActive ? 'true' : undefined}
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] text-[#777169]">
+                          <span className="font-mono text-[11px] text-[#57534e]">
                             {report.reportDate}
                           </span>
                           <span
@@ -315,11 +331,11 @@ export function SavedReportsDrawer({
                               report.riskLevel
                             )}`}
                           >
-                            {report.riskLevel}
+                            {getRiskLabel(report.riskLevel)}
                           </span>
                           {isActive && (
-                            <span className="inline-flex items-center rounded-full bg-[#292524] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[#ffffff]">
-                              Active
+                            <span className="inline-flex items-center rounded-full bg-[#292524] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#ffffff]">
+                              {t.history.activeBadge}
                             </span>
                           )}
                         </div>
@@ -335,14 +351,13 @@ export function SavedReportsDrawer({
                             </p>
                           )}
 
-                        <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-[#777169]">
+                        <div className="mt-3 flex flex-wrap items-center gap-2.5 text-[12px] text-[#57534e]">
                           <span className="rounded-full bg-[#f0efed] px-2.5 py-0.5 font-mono text-[#292524]">
-                            Risk {report.riskScore}/100
+                            {t.dashboard.riskScore}: {report.riskScore}/100
                           </span>
                           {report.biomarkers?.length > 0 && (
                             <span className="font-mono text-[11px]">
-                              {report.biomarkers.length} biomarker
-                              {report.biomarkers.length === 1 ? '' : 's'}
+                              {report.biomarkers.length} {t.history.markersCount}
                             </span>
                           )}
                           <span className="font-mono text-[11px] uppercase">
@@ -358,40 +373,40 @@ export function SavedReportsDrawer({
                             prev === report.reportId ? null : report.reportId
                           )
                         }
-                        aria-label={`Delete saved report ${report.fileName}`}
-                        title="Delete report"
-                        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                        aria-label={`${t.history.deleteReport}: ${report.fileName}`}
+                        title={t.history.deleteReport}
+                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer ${
                           isConfirming
-                            ? 'border-[#dc2626]/40 bg-[#dc2626]/10 text-[#dc2626]'
-                            : 'border-transparent text-[#777169] hover:border-[#e7e5e4] hover:bg-[#f0efed] hover:text-[#292524]'
+                            ? 'border-[#dc2626]/40 bg-[#dc2626]/10 text-[#b91c1c]'
+                            : 'border-transparent text-[#57534e] hover:border-[#e7e5e4] hover:bg-[#f0efed] hover:text-[#292524]'
                         }`}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
 
                     {isConfirming && (
-                      <div className="flex items-center justify-between gap-3 border-t border-[#e7e5e4] bg-[#fafafa] px-4 py-2.5 rounded-b-2xl">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl border-t border-[#e7e5e4] bg-[#fafafa] px-4 py-3">
                         <span className="text-[12px] text-[#4e4e4e]">
-                          Delete report &amp; its chat?
+                          {t.history.deleteReport}?
                         </span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             disabled={isDeleting}
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-full border border-[#e7e5e4] bg-[#ffffff] px-3 py-1 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#e7e5e4] bg-[#ffffff] px-3.5 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                           >
-                            Cancel
+                            {t.history.cancel}
                           </button>
                           <button
                             type="button"
                             disabled={isDeleting}
                             onClick={() => void handleConfirmDeleteSingle(report)}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#292524] px-3 py-1 text-[12px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full bg-[#292524] px-3.5 text-[12px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                           >
-                            {isDeleting && <Loader2 size={11} className="animate-spin" />}
-                            <span>Delete</span>
+                            {isDeleting && <Loader2 size={12} className="animate-spin" />}
+                            <span>{t.history.confirmDelete}</span>
                           </button>
                         </div>
                       </div>
@@ -404,10 +419,10 @@ export function SavedReportsDrawer({
         </div>
 
         {/* Footer Actions */}
-        <div className="border-t border-[#e7e5e4] bg-[#ffffff] px-5 py-4">
-          <div className="flex items-center gap-2 text-[12px] text-[#777169]">
+        <div className="border-t border-[#e7e5e4] bg-[#ffffff] px-4 py-4 sm:px-5">
+          <div className="flex items-center gap-2 text-[12px] text-[#57534e]">
             <ShieldCheck size={14} className="shrink-0 text-[#292524]" />
-            <span>Zero cloud retention. Data stays strictly inside this browser.</span>
+            <span>{t.history.subtitle}</span>
           </div>
 
           <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
@@ -415,24 +430,24 @@ export function SavedReportsDrawer({
               type="button"
               onClick={() => void handleExportJson()}
               disabled={isExporting || reports.length === 0}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
             >
               {isExporting ? (
                 <Loader2 size={14} className="animate-spin" />
               ) : (
                 <Download size={14} />
               )}
-              <span>Export JSON</span>
+              <span>{t.history.exportJson}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsClearConfirmOpen(true)}
               disabled={isClearingAll || reports.length === 0}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#292524] bg-[#292524] px-4 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:cursor-not-allowed disabled:border-[#e7e5e4] disabled:bg-[#f0efed] disabled:text-[#a8a29e] cursor-pointer"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#292524] bg-[#292524] px-4 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:cursor-not-allowed disabled:border-[#e7e5e4] disabled:bg-[#f0efed] disabled:text-[#57534e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
             >
               <Trash2 size={14} />
-              <span>Clear Local Data</span>
+              <span>{t.history.clearAll}</span>
             </button>
           </div>
         </div>
@@ -443,44 +458,39 @@ export function SavedReportsDrawer({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="clear-local-data-title"
-            className="absolute inset-0 z-20 flex items-center justify-center bg-[#0c0a09]/35 p-5 backdrop-blur-[1px]"
+            className="absolute inset-0 z-20 flex items-center justify-center bg-[#0c0a09]/40 p-5 backdrop-blur-[1px]"
           >
             <div className="w-full max-w-[360px] rounded-2xl border border-[#e7e5e4] bg-[#ffffff] p-6 shadow-xl">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f0efed] text-[#dc2626]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f0efed] text-[#b91c1c]">
                 <AlertTriangle size={18} />
               </div>
               <h3
                 id="clear-local-data-title"
                 className="mt-4 font-serif text-[22px] font-light text-[#0c0a09]"
               >
-                Clear all local data?
+                {t.history.clearConfirmTitle}
               </h3>
               <p className="mt-2 text-[14px] leading-[1.55] text-[#4e4e4e]">
-                This permanently deletes{' '}
-                <strong className="font-medium text-[#0c0a09]">
-                  {reports.length} saved report{reports.length === 1 ? '' : 's'}
-                </strong>
-                , all report chat histories, and cached voice audio clips stored in this browser.
-                This cannot be undone.
+                {t.history.clearConfirmDesc}
               </p>
 
-              <div className="mt-5 flex items-center justify-end gap-2.5">
+              <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   disabled={isClearingAll}
                   onClick={() => setIsClearConfirmOpen(false)}
-                  className="inline-flex h-9 items-center justify-center rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#e7e5e4] bg-[#f0efed] px-4 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                 >
-                  Cancel
+                  {t.history.cancel}
                 </button>
                 <button
                   type="button"
                   disabled={isClearingAll}
                   onClick={() => void handleConfirmClearAll()}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#292524] px-4 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#dc2626] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#292524] px-4 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#b91c1c] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292524] cursor-pointer"
                 >
                   {isClearingAll && <Loader2 size={13} className="animate-spin" />}
-                  <span>Delete All Data</span>
+                  <span>{t.history.confirmClear}</span>
                 </button>
               </div>
             </div>

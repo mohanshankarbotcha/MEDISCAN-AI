@@ -27,6 +27,7 @@ import {
   resolveLanguageCode,
   type SupportedLanguageCode,
 } from '@/lib/config/languages';
+import { getUiStrings } from '@/lib/uiTranslations';
 
 // Module-level deduplication set shared across inline + floating drawer instances
 // so simultaneous mounts never persist the same chat message twice to IndexedDB.
@@ -161,6 +162,7 @@ export function ReportGeminiChat({
   const resolvedLang = resolveLanguageCode(activeLanguage ?? result.language);
   const langConfig = resolveLanguage(resolvedLang);
   const labels = getUiLabels(resolvedLang);
+  const t = getUiStrings(resolvedLang);
   const reportId = typeof result.fileId === 'string' ? result.fileId.trim() : '';
   activeReportIdRef.current = reportId;
 
@@ -525,9 +527,9 @@ export function ReportGeminiChat({
           hasMessages ? 'py-2.5' : 'py-3.5'
         }`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="caption-uppercase text-[#777169]">
-            GEMINI REPORT ASSISTANT · STREAMING
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="caption-uppercase text-[#57534e]">
+            {t.chat.subtitle}
           </span>
 
           <div className="flex shrink-0 items-center gap-2 no-print">
@@ -535,19 +537,16 @@ export function ReportGeminiChat({
               type="button"
               onClick={handleToggleVoiceMode}
               aria-pressed={voiceMode}
-              title={
-                voiceMode
-                  ? 'Voice Mode is ON — replies will be spoken aloud'
-                  : 'Turn on Voice Mode to hear spoken replies'
-              }
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+              aria-label={voiceMode ? t.chat.voiceModeOn : t.chat.voiceModeOff}
+              title={voiceMode ? t.chat.voiceModeOn : t.chat.voiceModeOff}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors cursor-pointer ${
                 voiceMode
                   ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
                   : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#d6d3d1]'
               }`}
             >
-              {voiceMode ? <Volume2 size={12} /> : <VolumeX size={12} />}
-              <span>Voice Mode</span>
+              {voiceMode ? <Volume2 size={13} /> : <VolumeX size={13} />}
+              <span>{t.chat.voiceMode}</span>
             </button>
             {hasMessages && onClearChat && (
               <button
@@ -562,21 +561,23 @@ export function ReportGeminiChat({
                   onClearChat();
                 }}
                 disabled={isStreaming}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#ffffff] px-3 py-1 font-mono text-[11px] text-[#777169] transition-colors hover:border-[#d6d3d1] hover:text-[#0c0a09] disabled:opacity-50 cursor-pointer"
-                title="Clear conversation"
+                aria-label={t.chat.clearChat}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#ffffff] px-3 font-mono text-[11px] text-[#57534e] transition-colors hover:border-[#d6d3d1] hover:text-[#0c0a09] disabled:opacity-50 cursor-pointer"
+                title={t.chat.clearChat}
               >
-                <RotateCcw size={12} />
-                <span>{labels.clearChat}</span>
+                <RotateCcw size={13} />
+                <span>{t.chat.clearChat}</span>
               </button>
             )}
             {isDrawer && onCloseDrawer && (
               <button
                 type="button"
                 onClick={onCloseDrawer}
-                aria-label="Close Gemini Assistant drawer"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e7e5e4] bg-[#ffffff] text-[#777169] transition-colors hover:border-[#d6d3d1] hover:text-[#0c0a09] cursor-pointer"
+                aria-label={t.chat.closeChat}
+                title={t.chat.closeChat}
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-[#e7e5e4] bg-[#ffffff] text-[#57534e] transition-colors hover:border-[#d6d3d1] hover:text-[#0c0a09] cursor-pointer"
               >
-                <X size={14} />
+                <X size={16} />
               </button>
             )}
           </div>
@@ -585,7 +586,7 @@ export function ReportGeminiChat({
         {/* Second row: Title + concise inline risk/flagged pill */}
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-serif text-[22px] font-light leading-[1.2] tracking-tight text-[#0c0a09]">
-            Ask about your <em className="font-light italic">clinical report.</em>
+            {t.chat.title}
           </h3>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -635,11 +636,10 @@ export function ReportGeminiChat({
                 <Sparkles size={16} strokeWidth={1.6} />
               </div>
               <p className="mt-3 text-[15px] font-medium text-[#0c0a09]">
-                Grounded in your scrubbed report
+                {t.chat.subtitle}
               </p>
-              <p className="mx-auto mt-1 max-w-md text-[14px] leading-relaxed text-[#777169]">
-                Ask about any measured biomarker, reference range, risk driver, or follow-up step.
-                Select a starter prompt below or type your own question.
+              <p className="mx-auto mt-1 max-w-md text-[14px] leading-relaxed text-[#57534e]">
+                {t.chat.emptyPrompt}
               </p>
               {parsedMetrics.length > 0 && (
                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -723,19 +723,19 @@ export function ReportGeminiChat({
                               }}
                               aria-label={
                                 isThisSynthesizing
-                                  ? 'Cancel voice synthesis'
+                                  ? t.dashboard.synthesizing
                                   : isThisSpeaking
-                                  ? 'Stop speaking reply'
-                                  : 'Listen to this reply'
+                                  ? t.dashboard.stopAudio
+                                  : t.chat.speakReply
                               }
                               title={
                                 isThisSynthesizing
-                                  ? 'Preparing voice… (click to cancel)'
+                                  ? t.dashboard.synthesizing
                                   : isThisSpeaking
-                                  ? 'Stop audio'
-                                  : 'Listen'
+                                  ? t.dashboard.stopAudio
+                                  : t.chat.speakReply
                               }
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors cursor-pointer ${
                                 isThisSpeaking || isThisSynthesizing
                                   ? 'border-[#292524] bg-[#292524] text-[#ffffff]'
                                   : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
@@ -743,18 +743,18 @@ export function ReportGeminiChat({
                             >
                               {isThisSynthesizing ? (
                                 <>
-                                  <Loader2 size={11} className="animate-spin" />
-                                  <span>Preparing…</span>
+                                  <Loader2 size={12} className="animate-spin" />
+                                  <span>{t.dashboard.synthesizing}</span>
                                 </>
                               ) : isThisSpeaking ? (
                                 <>
-                                  <Square size={10} className="fill-current" />
-                                  <span>Stop</span>
+                                  <Square size={11} className="fill-current" />
+                                  <span>{t.chat.stop}</span>
                                 </>
                               ) : (
                                 <>
-                                  <Volume2 size={12} />
-                                  <span>Listen</span>
+                                  <Volume2 size={13} />
+                                  <span>{t.chat.speakReply}</span>
                                 </>
                               )}
                             </button>
@@ -762,9 +762,9 @@ export function ReportGeminiChat({
                         )}
                       </div>
                     ) : (
-                      <div className="inline-flex items-center gap-2 font-mono text-[12px] text-[#777169]">
+                      <div className="inline-flex items-center gap-2 font-mono text-[12px] text-[#57534e]">
                         <Loader2 size={13} className="animate-spin" />
-                        <span>Reading report context…</span>
+                        <span>{t.chat.thinking}</span>
                       </div>
                     )}
                   </div>
@@ -907,11 +907,11 @@ export function ReportGeminiChat({
             disabled={isStreaming}
             maxLength={2000}
             placeholder={
-              isListening ? 'Listening… speak your question' : labels.askFollowUpPlaceholder
+              isListening ? t.chat.micStop : t.chat.placeholder
             }
-            aria-label={labels.askFollowUpPlaceholder}
+            aria-label={t.chat.placeholder}
             data-lang={resolvedLang}
-            className="h-10 flex-1 rounded-full border border-[#d6d3d1] bg-[#ffffff] px-4 text-[15px] text-[#0c0a09] placeholder:text-[#a8a29e] focus:border-[#292524] focus:outline-none disabled:bg-[#fafafa]"
+            className="min-h-[42px] flex-1 rounded-full border border-[#d6d3d1] bg-[#ffffff] px-4 text-[15px] text-[#0c0a09] placeholder:text-[#78716c] focus:border-[#292524] focus:outline-none disabled:bg-[#fafafa]"
           />
 
           <button
@@ -921,21 +921,21 @@ export function ReportGeminiChat({
             aria-pressed={isListening}
             aria-label={
               !isSupported
-                ? 'Voice input works best in Chrome/Edge'
+                ? t.chat.micStart
                 : isListening
-                ? 'Stop listening'
-                : 'Speak your question'
+                ? t.chat.micStop
+                : t.chat.micStart
             }
             title={
               !isSupported
                 ? 'Voice input works best in Chrome/Edge'
                 : isListening
-                ? 'Stop listening'
-                : 'Speak your question'
+                ? t.chat.micStop
+                : t.chat.micStart
             }
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+            className={`inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full border transition-colors ${
               !isSupported
-                ? 'cursor-not-allowed border-[#e7e5e4] bg-[#fafafa] text-[#a8a29e]'
+                ? 'cursor-not-allowed border-[#e7e5e4] bg-[#fafafa] text-[#78716c]'
                 : isListening
                 ? 'animate-pulse cursor-pointer border-[#292524] bg-[#292524] text-[#ffffff] ring-2 ring-[#292524]/20'
                 : 'cursor-pointer border-[#d6d3d1] bg-[#f0efed] text-[#292524] hover:border-[#292524] hover:bg-[#e7e5e4] disabled:opacity-50'
@@ -951,24 +951,26 @@ export function ReportGeminiChat({
                 pendingAutoSpeakRef.current = false;
                 onStopStreaming();
               }}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d6d3d1] bg-[#f0efed] px-5 text-[14px] font-medium text-[#0c0a09] transition-colors hover:bg-[#e7e5e4] cursor-pointer"
+              aria-label={t.chat.stop}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d6d3d1] bg-[#f0efed] px-5 text-[14px] font-medium text-[#0c0a09] transition-colors hover:bg-[#e7e5e4] cursor-pointer"
             >
               <Square size={12} className="fill-current" />
-              <span>{labels.stop}</span>
+              <span>{t.chat.stop}</span>
             </button>
           ) : (
             <button
               type="submit"
               disabled={isStreaming || isListening || !input.trim()}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#292524] px-5 text-[14px] font-medium leading-none text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-50 cursor-pointer"
+              aria-label={t.chat.send}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#292524] px-5 text-[14px] font-medium leading-none text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-50 cursor-pointer"
             >
-              <span>{labels.send}</span>
+              <span>{t.chat.send}</span>
               <Send size={13} />
             </button>
           )}
         </div>
-        <p data-lang={resolvedLang} className="mt-1.5 font-mono text-[11px] text-[#777169]">
-          {labels.disclaimer}
+        <p data-lang={resolvedLang} className="mt-1.5 font-mono text-[11px] text-[#57534e]">
+          {t.chat.disclaimer}
         </p>
       </form>
     </div>

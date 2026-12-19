@@ -74,14 +74,27 @@
     scroll-behavior: smooth;
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--color-canvas);
     color: var(--color-body);
     font-family: var(--font-sans), 'Inter', sans-serif;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='button']:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 2px solid #292524;
+    outline-offset: 2px;
   }
 }
 
@@ -306,6 +319,12 @@ nextjs-portal,
 }
 
 /* Preserve relaxed Indic line-height without clipping tall vowel marks (matras/ottulu) */
+[data-lang]:not([data-lang='en']) .display-mega {
+  font-family: inherit;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
 [data-lang]:not([data-lang='en']) .display-lg,
 [data-lang]:not([data-lang='en']) .display-md,
 [data-lang]:not([data-lang='en']) .display-sm,

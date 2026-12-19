@@ -34,11 +34,13 @@ import {
   resolveLanguageCode,
   type SupportedLanguageCode,
 } from '@/lib/config/languages';
+import { buildRiskAlertScript, getUiStrings } from '@/lib/uiTranslations';
 import { BiomarkerRangeBar } from './BiomarkerRangeBar';
 import { StructuredDataViewer } from './StructuredDataViewer';
 import { ReportGeminiChat } from './ReportGeminiChat';
 import { LanguageSelector } from './LanguageSelector';
 import { FeedbackWidget } from './FeedbackWidget';
+import { DoctorRecommendations } from './DoctorRecommendations';
 
 interface ResultsDashboardProps {
   result: AnalysisResponse;
@@ -281,7 +283,7 @@ export function ResultsDashboard({
       activeRequestIdRef.current += 1;
       setIsTranslating(false);
       setTranslationError(null);
-      if (activeVoiceKeyRef.current === 'summary') {
+      if (activeVoiceKeyRef.current === 'summary' || activeVoiceKeyRef.current === 'risk-alert') {
         stopSpeaking();
       }
       clearVoiceError();
@@ -302,12 +304,18 @@ export function ResultsDashboard({
 
   const currentLanguage = activeLanguage ?? internalLanguage;
   const labels = getUiLabels(currentLanguage);
+  const t = getUiStrings(currentLanguage);
+  const isR5Lang =
+    currentLanguage === 'en' || currentLanguage === 'te' || currentLanguage === 'hi';
 
   const prevVoiceLanguageRef = useRef<SupportedLanguageCode>(currentLanguage);
   useEffect(() => {
     if (prevVoiceLanguageRef.current !== currentLanguage) {
       prevVoiceLanguageRef.current = currentLanguage;
-      if (activeVoiceKeyRef.current === 'summary') {
+      if (
+        activeVoiceKeyRef.current === 'summary' ||
+        activeVoiceKeyRef.current === 'risk-alert'
+      ) {
         stopSpeaking();
       }
     }
@@ -315,6 +323,8 @@ export function ResultsDashboard({
 
   const isSummarySynthesizing = activeKey === 'summary' && isSynthesizing;
   const isSummarySpeaking = activeKey === 'summary' && isSpeaking;
+  const isAlertSynthesizing = activeKey === 'risk-alert' && isSynthesizing;
+  const isAlertSpeaking = activeKey === 'risk-alert' && isSpeaking;
   const summaryTextPreview = useMemo(
     () => buildVoiceSummary(displayedResult, currentLanguage),
     [displayedResult, currentLanguage]
@@ -339,6 +349,56 @@ export function ResultsDashboard({
     () => parsedMetrics.filter((m) => m.status !== 'normal').length,
     [parsedMetrics]
   );
+
+  const doctorMatchReport = useMemo(
+    () => ({
+      primaryFocus: displayedResult.detected_condition || '',
+      clinicalExplanation: displayedResult.clinical_explanation || '',
+      biomarkers: parsedMetrics.map((m) => ({
+        name: m.name,
+        status:
+          m.status === 'normal'
+            ? 'normal'
+            : m.direction === 'low'
+            ? 'low'
+            : m.direction === 'high'
+            ? 'high'
+            : m.status,
+      })),
+    }),
+    [
+      displayedResult.detected_condition,
+      displayedResult.clinical_explanation,
+      parsedMetrics,
+    ]
+  );
+
+  const localizedRiskLevel =
+    displayedResult.condition_level === 'High'
+      ? t.dashboard.riskHigh
+      : displayedResult.condition_level === 'Medium'
+      ? t.dashboard.riskMedium
+      : t.dashboard.riskLow;
+
+  const riskAlertScript = useMemo(
+    () =>
+      buildRiskAlertScript(
+        currentLanguage,
+        displayedResult.condition_level,
+        displayedResult.risk_score,
+        flaggedCount
+      ),
+    [currentLanguage, displayedResult.condition_level, displayedResult.risk_score, flaggedCount]
+  );
+
+  const handleToggleAlertAudio = () => {
+    if (isAlertSynthesizing || isAlertSpeaking) {
+      stopSpeaking();
+      return;
+    }
+    clearVoiceError();
+    void speak(riskAlertScript, currentLanguage, { key: 'risk-alert' });
+  };
 
   const filteredMetrics = useMemo(() => {
     if (filter === 'flagged') return parsedMetrics.filter((m) => m.status !== 'normal');
@@ -462,7 +522,7 @@ export function ResultsDashboard({
 
       setFhirNotice({
         type: 'success',
-        text: `Valid FHIR R4 ✓ · ${fileName} (${validation.resourceCount} resources)`,
+        text: `${t.dashboard.validFhirBadge} ✓ · ${fileName} (${validation.resourceCount})`,
       });
       fhirNoticeTimerRef.current = window.setTimeout(() => {
         setFhirNotice(null);
@@ -679,9 +739,9 @@ export function ResultsDashboard({
     >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <span className="caption-uppercase text-muted">GENERATED HEALTH INSIGHTS</span>
+            <span className="caption-uppercase text-[#57534e]">{t.dashboard.eyebrow}</span>
             <h2 className="display-lg mt-2 text-ink">
               {currentLanguage === 'en' ? (
                 <>
@@ -697,65 +757,67 @@ export function ResultsDashboard({
               {displayedResult.report_type || 'Medical Report'}
             </span>
             {displayedResult.processing_time_ms && (
-              <span className="rounded-full border border-hairline bg-surface-card px-3.5 py-1.5 font-mono text-[12px] text-muted">
+              <span className="rounded-full border border-hairline bg-surface-card px-3.5 py-1.5 font-mono text-[12px] text-[#57534e]">
                 {(displayedResult.processing_time_ms / 1000).toFixed(2)}s
               </span>
             )}
             <button
               type="button"
               onClick={handleDownloadBrief}
-              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
-              title="Download Summary (.md)"
+              aria-label={t.dashboard.downloadSummary}
+              className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
+              title={t.dashboard.downloadSummary}
             >
               <Download size={14} />
-              <span>Export</span>
+              <span>{t.dashboard.downloadSummary}</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
-              title="Print Brief"
+              aria-label={t.dashboard.printReport}
+              className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong cursor-pointer"
+              title={t.dashboard.printReport}
             >
               <Printer size={14} />
-              <span className="hidden sm:inline">Print</span>
+              <span className="hidden sm:inline">{t.dashboard.printReport}</span>
             </button>
             {onViewTrends && (
               <button
                 type="button"
                 onClick={onViewTrends}
-                className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
-                title="View longitudinal biomarker trends"
+                className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+                title={t.dashboard.viewTrends}
               >
                 <TrendingUp size={14} />
-                <span>View Trends</span>
+                <span>{t.dashboard.viewTrends}</span>
                 <ArrowRight size={13} />
               </button>
             )}
             <button
               type="button"
               onClick={handleExportFhir}
-              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
-              title="Export ABDM-ready FHIR R4 Bundle JSON"
+              className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+              title={t.dashboard.exportFhir}
             >
               <FileJson2 size={14} />
-              <span>Export FHIR R4</span>
+              <span>{t.dashboard.exportFhir}</span>
             </button>
             <button
               type="button"
               onClick={() => void handleCreateShareLink()}
               disabled={isCreatingShare}
-              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#292524] bg-[#292524] px-3.5 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
-              title="Create an anonymized 24-hour doctor share link with view logging"
+              className="no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#292524] bg-[#292524] px-3.5 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+              title={t.dashboard.shareLink}
             >
               {isCreatingShare ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Creating Link…</span>
+                  <span>{t.dashboard.creatingShare}</span>
                 </>
               ) : (
                 <>
                   <Link2 size={14} />
-                  <span>Share 24h Link</span>
+                  <span>{t.dashboard.shareLink}</span>
                 </>
               )}
             </button>
@@ -764,14 +826,21 @@ export function ResultsDashboard({
               onClick={handleToggleSummaryAudio}
               disabled={!isSummarySynthesizing && !isSummarySpeaking && (!summaryTextPreview || isTranslating)}
               aria-pressed={isSummarySpeaking || isSummarySynthesizing}
+              aria-label={
+                isSummarySynthesizing
+                  ? t.dashboard.synthesizing
+                  : isSummarySpeaking
+                  ? t.dashboard.stopAudio
+                  : t.dashboard.listenSummary
+              }
               title={
                 isSummarySynthesizing
-                  ? 'Preparing audio… click to cancel'
+                  ? t.dashboard.synthesizing
                   : isSummarySpeaking
-                  ? 'Stop summary audio'
-                  : 'Listen to plain-language summary'
+                  ? t.dashboard.stopAudio
+                  : t.dashboard.listenSummary
               }
-              className={`no-print inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`no-print inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSummarySpeaking || isSummarySynthesizing
                   ? 'border-[#292524] bg-[#292524] text-[#ffffff] hover:bg-[#0c0a09]'
                   : 'border-[#e7e5e4] bg-[#f0efed] text-[#292524] hover:border-[#292524]'
@@ -780,17 +849,17 @@ export function ResultsDashboard({
               {isSummarySynthesizing ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Preparing…</span>
+                  <span>{t.dashboard.synthesizing}</span>
                 </>
               ) : isSummarySpeaking ? (
                 <>
                   <Square size={12} className="fill-current" />
-                  <span>Stop Audio</span>
+                  <span>{t.dashboard.stopAudio}</span>
                 </>
               ) : (
                 <>
                   <Volume2 size={14} />
-                  <span>Listen to Summary</span>
+                  <span>{t.dashboard.listenSummary}</span>
                 </>
               )}
             </button>
@@ -868,8 +937,8 @@ export function ResultsDashboard({
                 <span className="truncate">/share/{shareSession.token}</span>
                 <ExternalLink size={12} className="shrink-0" />
               </a>
-              <span className="font-mono text-[11px] text-[#777169]">
-                Expires in 24h ·{' '}
+              <span className="font-mono text-[11px] text-[#57534e]">
+                {t.dashboard.shareExpires} ·{' '}
                 {new Date(shareSession.expiresAt).toLocaleString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -880,21 +949,20 @@ export function ResultsDashboard({
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-2.5 py-1 font-mono text-[11px] font-medium text-[#292524]">
+              <div className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3 font-mono text-[11px] font-medium text-[#292524]">
                 <span>
-                  {shareSession.viewCount}{' '}
-                  {shareSession.viewCount === 1 ? 'view' : 'views'}
+                  {shareSession.viewCount} {t.dashboard.shareViews}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleRefreshShareViews()}
                   disabled={isRefreshingShare}
-                  aria-label="Refresh share link view count"
-                  title="Refresh view count"
-                  className="ml-0.5 inline-flex items-center text-[#777169] transition-colors hover:text-[#292524] disabled:opacity-50 cursor-pointer"
+                  aria-label={t.dashboard.shareRefreshViews}
+                  title={t.dashboard.shareRefreshViews}
+                  className="ml-0.5 inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-[#57534e] transition-colors hover:text-[#292524] disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw
-                    size={11}
+                    size={12}
                     className={isRefreshingShare ? 'animate-spin' : ''}
                   />
                 </button>
@@ -902,23 +970,23 @@ export function ResultsDashboard({
               <button
                 type="button"
                 onClick={() => void handleCopyShareUrl()}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
               >
-                {shareCopied ? <Check size={12} /> : <Copy size={12} />}
-                <span>{shareCopied ? 'Copied' : 'Copy'}</span>
+                {shareCopied ? <Check size={13} /> : <Copy size={13} />}
+                <span>{shareCopied ? t.dashboard.copied : labels.copy}</span>
               </button>
               <button
                 type="button"
                 onClick={() => void handleRevokeShareLink()}
                 disabled={isRevokingShare}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#dc2626]/30 bg-[#ffffff] px-3 text-[12px] font-medium text-[#dc2626] transition-colors hover:bg-[#dc2626]/5 disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#dc2626]/30 bg-[#ffffff] px-3.5 text-[12px] font-medium text-[#dc2626] transition-colors hover:bg-[#dc2626]/5 disabled:opacity-50 cursor-pointer"
               >
                 {isRevokingShare ? (
-                  <Loader2 size={12} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin" />
                 ) : (
-                  <Trash2 size={12} />
+                  <Trash2 size={13} />
                 )}
-                <span>Revoke</span>
+                <span>{t.dashboard.shareRevoke}</span>
               </button>
             </div>
           </div>
@@ -962,35 +1030,101 @@ export function ResultsDashboard({
           </div>
         )}
 
+        {/* 0. Prominent Risk Level Alert Banner with Spoken Alert Button */}
+        <div
+          role="region"
+          aria-label={t.dashboard.alertBannerTitle}
+          className={`mb-6 flex flex-col gap-4 rounded-2xl border bg-[#ffffff] p-5 sm:flex-row sm:items-center sm:justify-between ${
+            displayedResult.condition_level === 'High'
+              ? 'border-[#dc2626]/35'
+              : displayedResult.condition_level === 'Medium'
+              ? 'border-[#d97706]/35'
+              : 'border-[#16a34a]/35'
+          }`}
+        >
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="caption-uppercase text-[#57534e]">
+                {t.dashboard.alertBannerTitle}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${riskBadgeStyle}`}
+              >
+                {localizedRiskLevel}
+              </span>
+              <span className="font-mono text-[12px] font-medium text-[#292524]">
+                {displayedResult.risk_score}/100
+              </span>
+            </div>
+            <p className="text-[15px] leading-relaxed text-[#292524]">{riskAlertScript}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleAlertAudio}
+            aria-pressed={isAlertSpeaking || isAlertSynthesizing}
+            aria-label={
+              isAlertSynthesizing
+                ? t.dashboard.synthesizing
+                : isAlertSpeaking
+                ? t.dashboard.stopAudio
+                : t.dashboard.listenAlert
+            }
+            className="no-print inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#292524] px-5 text-[14px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] cursor-pointer"
+          >
+            {isAlertSynthesizing ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                <span>{t.dashboard.synthesizing}</span>
+              </>
+            ) : isAlertSpeaking ? (
+              <>
+                <Square size={13} className="fill-current" />
+                <span>{t.dashboard.stopAudio}</span>
+              </>
+            ) : (
+              <>
+                <Volume2 size={16} />
+                <span>{t.dashboard.listenAlert}</span>
+              </>
+            )}
+          </button>
+        </div>
+
         {/* 1. Top 4-Column Metric Strip */}
         <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-white/94 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           <div className="p-6">
-            <p className="caption-uppercase text-muted">{labels.detectedPrimaryFocus}</p>
+            <p className="caption-uppercase text-[#57534e]">
+              {isR5Lang ? t.dashboard.primaryFocus : labels.detectedPrimaryFocus}
+            </p>
             <p className="display-sm mt-2 text-ink">{displayedResult.detected_condition}</p>
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">{labels.outOfRangeBiomarkers}</p>
+            <p className="caption-uppercase text-[#57534e]">
+              {isR5Lang ? t.dashboard.outOfRangeSummary : labels.outOfRangeBiomarkers}
+            </p>
             <p className="display-sm mt-2 text-ink">
-              {flaggedCount} of {parsedMetrics.length}{' '}
-              <span className="text-muted">Flagged</span>
+              {flaggedCount} / {parsedMetrics.length}
             </p>
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">{labels.riskStratification}</p>
+            <p className="caption-uppercase text-[#57534e]">
+              {isR5Lang ? t.dashboard.riskScore : labels.riskStratification}
+            </p>
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <span className="display-sm text-ink">{displayedResult.risk_score}/100</span>
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-0.5 text-[12px] font-medium ${riskBadgeStyle}`}
               >
-                {displayedResult.condition_level}
+                {localizedRiskLevel}
               </span>
             </div>
           </div>
 
           <div className="p-6">
-            <p className="caption-uppercase text-muted">{labels.piiScrubbed}</p>
+            <p className="caption-uppercase text-[#57534e]">{labels.piiScrubbed}</p>
             <p className="display-sm mt-2 text-ink">
               {piiCount > 0
                 ? `${piiCount} Identifier${piiCount === 1 ? '' : 's'} Redacted`
@@ -1003,20 +1137,20 @@ export function ResultsDashboard({
         <div className="mt-8 rounded-2xl border border-hairline bg-white/94 p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline-soft pb-4">
             <div>
-              <p className="caption-uppercase text-muted">{labels.biomarkerVisualizer}</p>
+              <p className="caption-uppercase text-[#57534e]">{labels.biomarkerVisualizer}</p>
               <h3 className="title-md mt-1 text-ink">
-                Extracted laboratory values against reference bounds
+                {t.dashboard.biomarkersTitle}
               </h3>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   { id: 'all', label: `${labels.filterAll} (${parsedMetrics.length})` },
                   { id: 'flagged', label: `${labels.filterFlagged} (${flaggedCount})` },
                   {
                     id: 'normal',
-                    label: `${labels.filterInRange} (${parsedMetrics.length - flaggedCount})`,
+                    label: `${t.dashboard.statusNormal} (${parsedMetrics.length - flaggedCount})`,
                   },
                 ] as { id: BiomarkerFilter; label: string }[]
               ).map((pill) => (
@@ -1024,10 +1158,10 @@ export function ResultsDashboard({
                   key={pill.id}
                   type="button"
                   onClick={() => setFilter(pill.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                     filter === pill.id
                       ? 'bg-primary text-on-primary'
-                      : 'border border-hairline text-body hover:text-ink'
+                      : 'border border-hairline text-[#292524] hover:border-[#292524]'
                   }`}
                 >
                   {pill.label}
@@ -1037,13 +1171,13 @@ export function ResultsDashboard({
           </div>
 
           {filteredMetrics.length > 0 ? (
-            <div className="mt-2 divide-y divide-hairline-soft">
+            <div className="mt-2 w-full overflow-x-auto divide-y divide-hairline-soft">
               {filteredMetrics.map((metric) => (
                 <BiomarkerRangeBar key={metric.name} metric={metric} />
               ))}
             </div>
           ) : (
-            <p className="body-sm py-8 text-center text-muted">
+            <p className="body-sm py-8 text-center text-[#57534e]">
               No biomarkers match this filter.
             </p>
           )}
@@ -1053,28 +1187,36 @@ export function ResultsDashboard({
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Card 1: Plain-Language Clinical Explanation */}
           <div className="editorial-card p-6 sm:p-8">
-            <span className="caption-uppercase text-muted">{labels.clinicalExplanation}</span>
-            <h3 className="title-md mt-2 text-ink">What these findings indicate</h3>
+            <span className="caption-uppercase text-[#57534e]">
+              {isR5Lang ? t.dashboard.clinicalExplanation : labels.clinicalExplanation}
+            </span>
+            <h3 className="title-md mt-2 text-ink">
+              {isR5Lang ? t.dashboard.clinicalExplanation : 'What these findings indicate'}
+            </h3>
             <p className="body-md mt-3 text-body">{displayedResult.clinical_explanation}</p>
             {displayedResult.detection_reasoning && (
               <div className="mt-4 border-t border-hairline-soft pt-4">
-                <p className="caption-uppercase text-muted">DETECTION REASONING</p>
-                <p className="body-sm mt-1.5 text-muted">{displayedResult.detection_reasoning}</p>
+                <p className="caption-uppercase text-[#57534e]">DETECTION REASONING</p>
+                <p className="body-sm mt-1.5 text-[#57534e]">{displayedResult.detection_reasoning}</p>
               </div>
             )}
           </div>
 
           {/* Card 2: Recommended Next Steps & Specialist Routing */}
           <div className="editorial-card p-6 sm:p-8">
-            <span className="caption-uppercase text-muted">{labels.recommendedGuidance}</span>
-            <h3 className="title-md mt-2 text-ink">Recommended guidance</h3>
+            <span className="caption-uppercase text-[#57534e]">
+              {isR5Lang ? t.dashboard.guidanceTitle : labels.recommendedGuidance}
+            </span>
+            <h3 className="title-md mt-2 text-ink">
+              {isR5Lang ? t.dashboard.guidanceTitle : 'Recommended guidance'}
+            </h3>
             <p className="body-md mt-3 text-body">{displayedResult.recommended_guidance}</p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-hairline-soft pt-4">
               <span className="rounded-full bg-surface-strong px-3 py-1 font-mono text-[12px] text-ink">
-                Urgency: {displayedResult.condition_level}
+                {localizedRiskLevel}
               </span>
               <span className="rounded-full bg-surface-strong px-3 py-1 font-mono text-[12px] text-ink">
-                Risk Score: {displayedResult.risk_score}/100
+                {t.dashboard.riskScore}: {displayedResult.risk_score}/100
               </span>
             </div>
           </div>
@@ -1083,17 +1225,21 @@ export function ResultsDashboard({
           <div className="editorial-card p-6 sm:p-8">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="caption-uppercase text-muted">CONSULTATION PREP</span>
-                <h3 className="title-md mt-2 text-ink">{labels.doctorQuestions}</h3>
+                <span className="caption-uppercase text-[#57534e]">
+                  {isR5Lang ? t.dashboard.doctorQuestionsTitle : 'CONSULTATION PREP'}
+                </span>
+                <h3 className="title-md mt-2 text-ink">
+                  {isR5Lang ? t.dashboard.doctorQuestionsTitle : labels.doctorQuestions}
+                </h3>
               </div>
               {questions.length > 0 && (
                 <button
                   type="button"
                   onClick={handleCopyQuestions}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 font-mono text-[12px] text-ink hover:border-hairline-strong cursor-pointer no-print"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-hairline px-3.5 font-mono text-[12px] text-ink hover:border-hairline-strong cursor-pointer no-print"
                 >
                   {copiedQuestions ? <Check size={12} /> : <Copy size={12} />}
-                  <span>{copiedQuestions ? labels.copied : labels.copy}</span>
+                  <span>{copiedQuestions ? t.dashboard.copied : t.dashboard.copyQuestions}</span>
                 </button>
               )}
             </div>
@@ -1154,6 +1300,12 @@ export function ResultsDashboard({
           </div>
         </div>
 
+        {/* 3.5. Recommended Specialists & Hospitals (Local AP Directory) */}
+        <DoctorRecommendations
+          report={doctorMatchReport}
+          selectedLanguage={currentLanguage}
+        />
+
         {/* 4. Interactive Gemini Report Assistant (Inline) */}
         <ReportGeminiChat
           result={displayedResult}
@@ -1183,16 +1335,8 @@ export function ResultsDashboard({
         {/* 7. Mandatory Medical Disclaimer Banner */}
         <div className="mt-10 flex items-start gap-3 rounded-xl border border-hairline bg-surface-strong px-5 py-4">
           <Info size={18} className="mt-0.5 shrink-0 text-body-strong" />
-          <p className="body-sm text-body-strong">
-            {currentLanguage === 'en' ? (
-              <>
-                <strong>Decision-Support Aid Only:</strong> MediScan AI translates medical
-                report terminology for educational understanding and does not provide a
-                medical diagnosis. Always review findings with a qualified physician.
-              </>
-            ) : (
-              labels.disclaimer
-            )}
+          <p className="body-sm text-[#292524]">
+            {isR5Lang ? t.dashboard.disclaimer : labels.disclaimer}
           </p>
         </div>
       </div>
