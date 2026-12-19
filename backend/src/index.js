@@ -17,11 +17,14 @@ import analyzeRoutes from './routes/analyze.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import chatRoutes from './routes/chat.routes.js';
 import voiceRoutes from './routes/voice.routes.js';
+import shareRoutes from './routes/share.routes.js';
 import { feedbackRouter, validationRouter } from './routes/feedback.routes.js';
 import { validateApiKey } from './services/gemini.service.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+app.disable('x-powered-by');
 
 // Ensure writable temporary upload directory exists under os.tmpdir() (/tmp in serverless)
 const TMP_UPLOAD_DIR = path.join(os.tmpdir(), 'mediscan-uploads');
@@ -31,8 +34,26 @@ try {
   console.warn('[Startup] Could not pre-create tmp upload dir:', err.message);
 }
 
-// Security headers
-app.use(helmet());
+// Security headers (R4.1)
+app.use(helmet({
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+  },
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'no-referrer' },
+  noSniff: true,
+  xXssProtection: true,
+}));
+app.use((req, res, next) => {
+  res.removeHeader('X-Powered-By');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('X-XSS-Protection', '0');
+  next();
+});
 
 // CORS — supports same-origin Vercel rewrites and local/cross-origin requests
 app.use(cors({
@@ -59,6 +80,7 @@ app.use('/api/analyze', analyzeRoutes);
 app.use('/api/results', analyzeRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/voice', voiceRoutes);
+app.use('/api/share', shareRoutes);
 app.use('/api/feedback', feedbackRouter);
 app.use('/api/validation', validationRouter);
 
@@ -76,6 +98,12 @@ app.get('/api/health', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      error: 'File exceeds the maximum allowed size of 40 MB.',
+      code: 'FILE_TOO_LARGE',
+    });
+  }
   console.error('[Server Error]', err.stack);
   res.status(err.statusCode || 500).json({
     error: err.message || 'Internal server error',

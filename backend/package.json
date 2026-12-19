@@ -13,7 +13,9 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:prod": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "eval:r2": "node ../tests/phase2-eval/run_all_r2.js",
+    "eval:r3r4": "node ../tests/phase2-eval/eval_upload_security.js && node ../tests/phase2-eval/eval_security_headers.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

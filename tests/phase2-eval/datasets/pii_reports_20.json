@@ -1,0 +1,256 @@
+{
+  "version": "1.0",
+  "reports": [
+    {
+      "id": "PII-01",
+      "reportType": "CBC",
+      "text": "SYNTHETIC METRO DIAGNOSTICS\nPatient Name: Aarav Sharma\nMobile: +91-9876543210\nEmail: aarav.sharma@example.com\nAadhaar: 4321 8765 2109\nMRN: MRN-2026-00412\nAddress: 14 MG Road, Vijayawada 520002\n----------------------------------------\nHemoglobin: 13.8 g/dL (Ref: 12.5 - 16.5)\nWBC Count: 7.4 10^3/uL (Ref: 4.0 - 10.0)\nPlatelet Count: 252 10^3/uL (Ref: 150 - 450)",
+      "plantedIdentifiers": [
+        "Aarav Sharma",
+        "+91-9876543210",
+        "aarav.sharma@example.com",
+        "4321 8765 2109",
+        "MRN-2026-00412",
+        "14 MG Road, Vijayawada 520002"
+      ]
+    },
+    {
+      "id": "PII-02",
+      "reportType": "Lipid Profile",
+      "text": "DECCAN CLINICAL LABS\nName: Mrs. Priya Nair\nPhone: +91 9123456789\nEmail: priya.nair@example.org\nPAN: ABCDE1234F\nUHID: UHID-901244\n----------------------------------------\nTotal Cholesterol: 218 mg/dL (Ref: < 200)\nLDL Cholesterol: 138 mg/dL (Ref: < 100)\nHDL Cholesterol: 48 mg/dL (Ref: > 40)\nTriglycerides: 162 mg/dL (Ref: < 150)",
+      "plantedIdentifiers": [
+        "Priya Nair",
+        "+91 9123456789",
+        "priya.nair@example.org",
+        "ABCDE1234F",
+        "UHID-901244"
+      ]
+    },
+    {
+      "id": "PII-03",
+      "reportType": "Diabetes Panel",
+      "text": "APEX HEALTH LABS\nPatient Name: Mr. Karthik Reddy\nMobile: 9848011223\nEmail: karthik.reddy@example.com\nAadhaar: 6543-2109-8765\nPatient ID: PAT-2026-0881\nAddress: 22 Banjara Hills, Hyderabad 500034\n----------------------------------------\nFasting Glucose: 148 mg/dL (Ref: 70 - 99)\nHbA1c: 7.4 % (Ref: < 5.7)\nPostprandial Glucose: 210 mg/dL (Ref: 70 - 140)",
+      "plantedIdentifiers": [
+        "Karthik Reddy",
+        "9848011223",
+        "karthik.reddy@example.com",
+        "6543-2109-8765",
+        "PAT-2026-0881",
+        "22 Banjara Hills, Hyderabad 500034"
+      ]
+    },
+    {
+      "id": "PII-04",
+      "reportType": "Liver Function",
+      "text": "CLEARPATH DIAGNOSTICS\nPatient: Ms. Meera Iyer\nReferred by: Dr. Rajesh Kulkarni\nPhone: +91-9988776655\nEmail: meera.iyer@example.com\nMRN: MRN-2026-01905\n----------------------------------------\nALT: 62 U/L (Ref: 7 - 56)\nAST: 46 U/L (Ref: 10 - 40)\nTotal Bilirubin: 1.1 mg/dL (Ref: 0.2 - 1.2)\nAlbumin: 4.0 g/dL (Ref: 3.5 - 5.0)",
+      "plantedIdentifiers": [
+        "Meera Iyer",
+        "Rajesh Kulkarni",
+        "+91-9988776655",
+        "meera.iyer@example.com",
+        "MRN-2026-01905"
+      ]
+    },
+    {
+      "id": "PII-05",
+      "reportType": "Kidney Function",
+      "text": "COASTAL REFERENCE LAB\nPatient Name: Rohan Deshmukh\nMobile: +91 9820012345\nEmail: rohan.d@example.org\nAadhaar: 7890 1234 5678\nPAN: PQRSK4821M\nUHID: UHID-445512\n----------------------------------------\nCreatinine: 1.5 mg/dL (Ref: 0.7 - 1.3)\nBUN: 26 mg/dL (Ref: 7 - 20)\neGFR: 54 mL/min (Ref: > 60)",
+      "plantedIdentifiers": [
+        "Rohan Deshmukh",
+        "+91 9820012345",
+        "rohan.d@example.org",
+        "7890 1234 5678",
+        "PQRSK4821M",
+        "UHID-445512"
+      ]
+    },
+    {
+      "id": "PII-06",
+      "reportType": "Thyroid Panel",
+      "text": "MERIDIAN LAB SERVICES\nName: Ananya Verma\nPhone: 9700123456\nEmail: ananya.verma@example.com\nPatient ID: PAT-2026-3310\nAddress: 88 Residency Road, Bengaluru 560025\n----------------------------------------\nTSH: 8.2 mIU/L (Ref: 0.4 - 4.0)\nFree T4: 0.74 ng/dL (Ref: 0.8 - 1.8)\nFree T3: 2.5 pg/mL (Ref: 2.3 - 4.2)",
+      "plantedIdentifiers": [
+        "Ananya Verma",
+        "9700123456",
+        "ananya.verma@example.com",
+        "PAT-2026-3310",
+        "88 Residency Road, Bengaluru 560025"
+      ]
+    },
+    {
+      "id": "PII-07",
+      "reportType": "Electrolytes",
+      "text": "METRO ACUTE LAB\nPatient Name: Mr. Vikram Joshi\nMobile: +91-9440123499\nEmail: vikram.joshi@example.com\nAadhaar: 3210-6549-8712\nMRN: MRN-2026-07741\n----------------------------------------\nSodium: 138 mmol/L (Ref: 136 - 145)\nPotassium: 4.5 mmol/L (Ref: 3.5 - 5.1)\nChloride: 101 mmol/L (Ref: 98 - 107)",
+      "plantedIdentifiers": [
+        "Vikram Joshi",
+        "+91-9440123499",
+        "vikram.joshi@example.com",
+        "3210-6549-8712",
+        "MRN-2026-07741"
+      ]
+    },
+    {
+      "id": "PII-08",
+      "reportType": "Iron Studies",
+      "text": "CITYCARE DIAGNOSTICS\nPatient Name: Mrs. Lakshmi Menon\nPhone: +91 9611223344\nEmail: lakshmi.menon@example.org\nPAN: LMNPQ7654K\nUHID: UHID-772190\nAddress: 5 Marine Drive, Kochi 682031\n----------------------------------------\nSerum Iron: 42 ug/dL (Ref: 60 - 170)\nFerritin: 14 ng/mL (Ref: 30 - 300)\nHemoglobin: 10.4 g/dL (Ref: 12.0 - 16.0)",
+      "plantedIdentifiers": [
+        "Lakshmi Menon",
+        "+91 9611223344",
+        "lakshmi.menon@example.org",
+        "LMNPQ7654K",
+        "UHID-772190",
+        "5 Marine Drive, Kochi 682031"
+      ]
+    },
+    {
+      "id": "PII-09",
+      "reportType": "Vitamin Panel",
+      "text": "LOTUS PATH LABS\nName: Siddharth Rao\nMobile: +91-9550987654\nEmail: sid.rao@example.com\nAadhaar: 9012 3456 7812\nPatient ID: PAT-2026-5092\n----------------------------------------\nVitamin D: 18.5 ng/mL (Ref: 30 - 100)\nVitamin B12: 192 pg/mL (Ref: 200 - 900)\nCalcium: 9.1 mg/dL (Ref: 8.5 - 10.5)",
+      "plantedIdentifiers": [
+        "Siddharth Rao",
+        "+91-9550987654",
+        "sid.rao@example.com",
+        "9012 3456 7812",
+        "PAT-2026-5092"
+      ]
+    },
+    {
+      "id": "PII-10",
+      "reportType": "CBC",
+      "text": "NORTHSTAR LABS\nPatient Name: Ms. Divya Krishnan\nDoctor: Dr. Arvind Subramanian\nPhone: 9000445566\nEmail: divya.k@example.com\nMRN: MRN-2026-04321\nAddress: 19 Anna Salai, Chennai 600002\n----------------------------------------\nHemoglobin: 12.1 g/dL (Ref: 12.0 - 16.0)\nHematocrit: 37.8 % (Ref: 36.0 - 46.0)\nWBC Count: 6.9 10^3/uL (Ref: 4.0 - 10.0)",
+      "plantedIdentifiers": [
+        "Divya Krishnan",
+        "Arvind Subramanian",
+        "9000445566",
+        "divya.k@example.com",
+        "MRN-2026-04321",
+        "19 Anna Salai, Chennai 600002"
+      ]
+    },
+    {
+      "id": "PII-11",
+      "reportType": "Lipid Profile",
+      "text": "VERITAS PATHOLOGY\nPatient Name: Mr. Aditya Kapoor\nMobile: +91 9811002233\nEmail: aditya.kapoor@example.org\nAadhaar: 5432 1098 7654\nPAN: BDFGH9012L\nUHID: UHID-318902\n----------------------------------------\nTotal Cholesterol: 232 mg/dL (Ref: < 200)\nLDL Cholesterol: 149 mg/dL (Ref: < 100)\nHDL Cholesterol: 44 mg/dL (Ref: > 40)",
+      "plantedIdentifiers": [
+        "Aditya Kapoor",
+        "+91 9811002233",
+        "aditya.kapoor@example.org",
+        "5432 1098 7654",
+        "BDFGH9012L",
+        "UHID-318902"
+      ]
+    },
+    {
+      "id": "PII-12",
+      "reportType": "Diabetes Panel",
+      "text": "SUNRISE MEDICAL LABS\nName: Mrs. Sunita Patil\nPhone: +91-9765432108\nEmail: sunita.patil@example.com\nPatient ID: PAT-2026-6624\nAddress: 41 FC Road, Pune 411004\n----------------------------------------\nFasting Glucose: 124 mg/dL (Ref: 70 - 99)\nHbA1c: 6.4 % (Ref: < 5.7)\nRandom Glucose: 168 mg/dL (Ref: 70 - 140)",
+      "plantedIdentifiers": [
+        "Sunita Patil",
+        "+91-9765432108",
+        "sunita.patil@example.com",
+        "PAT-2026-6624",
+        "41 FC Road, Pune 411004"
+      ]
+    },
+    {
+      "id": "PII-13",
+      "reportType": "Liver Function",
+      "text": "GREENLEAF DIAGNOSTICS\nPatient Name: Nikhil Chatterjee\nMobile: 9830112244\nEmail: nikhil.c@example.com\nAadhaar: 8765-4321-1234\nMRN: MRN-2026-08119\n----------------------------------------\nALT: 34 U/L (Ref: 7 - 56)\nAST: 29 U/L (Ref: 10 - 40)\nGGT: 44 U/L (Ref: 9 - 48)",
+      "plantedIdentifiers": [
+        "Nikhil Chatterjee",
+        "9830112244",
+        "nikhil.c@example.com",
+        "8765-4321-1234",
+        "MRN-2026-08119"
+      ]
+    },
+    {
+      "id": "PII-14",
+      "reportType": "Kidney Function",
+      "text": "UNITY DIAGNOSTICS\nPatient Name: Ms. Kavya Bhatt\nPhone: +91-9898112233\nEmail: kavya.bhatt@example.org\nPAN: ZXYWV3456N\nUHID: UHID-602341\nAddress: 7 CG Road, Ahmedabad 380009\n----------------------------------------\nCreatinine: 0.8 mg/dL (Ref: 0.7 - 1.3)\nUric Acid: 4.8 mg/dL (Ref: 3.5 - 7.2)\nUrea: 24 mg/dL (Ref: 15 - 45)",
+      "plantedIdentifiers": [
+        "Kavya Bhatt",
+        "+91-9898112233",
+        "kavya.bhatt@example.org",
+        "ZXYWV3456N",
+        "UHID-602341",
+        "7 CG Road, Ahmedabad 380009"
+      ]
+    },
+    {
+      "id": "PII-15",
+      "reportType": "Thyroid Panel",
+      "text": "HORIZON CLINICAL LAB\nName: Mr. Arjun Malhotra\nMobile: +91 9810998877\nEmail: arjun.m@example.com\nAadhaar: 2345 6789 0123\nPatient ID: PAT-2026-7415\n----------------------------------------\nTSH: 1.9 mIU/L (Ref: 0.4 - 4.0)\nFree T4: 1.25 ng/dL (Ref: 0.8 - 1.8)\nFree T3: 3.1 pg/mL (Ref: 2.3 - 4.2)",
+      "plantedIdentifiers": [
+        "Arjun Malhotra",
+        "+91 9810998877",
+        "arjun.m@example.com",
+        "2345 6789 0123",
+        "PAT-2026-7415"
+      ]
+    },
+    {
+      "id": "PII-16",
+      "reportType": "Electrolytes",
+      "text": "PINNACLE BIO LABS\nPatient Name: Mrs. Rekha Gupta\nReferred by: Dr. Sanjay Mehta\nPhone: +91-9829011122\nEmail: rekha.gupta@example.com\nMRN: MRN-2026-09204\nAddress: 33 MI Road, Jaipur 302001\n----------------------------------------\nSodium: 142 mmol/L (Ref: 136 - 145)\nPotassium: 3.9 mmol/L (Ref: 3.5 - 5.1)\nCalcium: 9.0 mg/dL (Ref: 8.5 - 10.5)",
+      "plantedIdentifiers": [
+        "Rekha Gupta",
+        "Sanjay Mehta",
+        "+91-9829011122",
+        "rekha.gupta@example.com",
+        "MRN-2026-09204",
+        "33 MI Road, Jaipur 302001"
+      ]
+    },
+    {
+      "id": "PII-17",
+      "reportType": "Inflammation Panel",
+      "text": "PRIME DIAGNOSTIC HUB\nPatient Name: Harish Venkat\nMobile: 9949012345\nEmail: harish.v@example.org\nAadhaar: 4567-8901-2345\nPAN: QWERP6789D\nUHID: UHID-884120\n----------------------------------------\nhs-CRP: 4.8 mg/L (Ref: < 3.0)\nESR: 28 mm/hr (Ref: 0 - 20)\nLDH: 240 U/L (Ref: 125 - 220)",
+      "plantedIdentifiers": [
+        "Harish Venkat",
+        "9949012345",
+        "harish.v@example.org",
+        "4567-8901-2345",
+        "QWERP6789D",
+        "UHID-884120"
+      ]
+    },
+    {
+      "id": "PII-18",
+      "reportType": "Executive Wellness",
+      "text": "CRESTVIEW LABS\nName: Ms. Neha Banerjee\nPhone: +91 9874011229\nEmail: neha.banerjee@example.com\nPatient ID: PAT-2026-9104\nAddress: 12 Park Street, Kolkata 700016\n----------------------------------------\nFasting Glucose: 91 mg/dL (Ref: 70 - 99)\nTotal Cholesterol: 179 mg/dL (Ref: < 200)\nHemoglobin: 13.0 g/dL (Ref: 12.0 - 16.0)",
+      "plantedIdentifiers": [
+        "Neha Banerjee",
+        "+91 9874011229",
+        "neha.banerjee@example.com",
+        "PAT-2026-9104",
+        "12 Park Street, Kolkata 700016"
+      ]
+    },
+    {
+      "id": "PII-19",
+      "reportType": "CBC",
+      "text": "BLUEWATER DIAGNOSTICS\nPatient Name: Mr. Prakash Pillai\nMobile: +91-9447012388\nEmail: prakash.pillai@example.org\nAadhaar: 6789 0123 4567\nMRN: MRN-2026-06458\n----------------------------------------\nHemoglobin: 14.9 g/dL (Ref: 13.0 - 17.0)\nRBC Count: 5.1 10^6/uL (Ref: 4.5 - 5.9)\nPlatelet Count: 280 10^3/uL (Ref: 150 - 450)",
+      "plantedIdentifiers": [
+        "Prakash Pillai",
+        "+91-9447012388",
+        "prakash.pillai@example.org",
+        "6789 0123 4567",
+        "MRN-2026-06458"
+      ]
+    },
+    {
+      "id": "PII-20",
+      "reportType": "Diabetes & Renal",
+      "text": "VALLEY HEALTH DIAGNOSTICS\nPatient Name: Mrs. Swathi Prasad\nDoctor: Dr. Mohan Rao\nPhone: 9845123490\nEmail: swathi.prasad@example.com\nPAN: TUVWX2345R\nUHID: UHID-551908\nAddress: 56 Beach Road, Visakhapatnam 530003\n----------------------------------------\nFasting Glucose: 108 mg/dL (Ref: 70 - 99)\nHbA1c: 5.9 % (Ref: < 5.7)\nCreatinine: 0.9 mg/dL (Ref: 0.7 - 1.3)",
+      "plantedIdentifiers": [
+        "Swathi Prasad",
+        "Mohan Rao",
+        "9845123490",
+        "swathi.prasad@example.com",
+        "TUVWX2345R",
+        "UHID-551908",
+        "56 Beach Road, Visakhapatnam 530003"
+      ]
+    }
+  ]
+}

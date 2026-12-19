@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { synthesizeVoice } from '@/lib/api/mediscan';
+import { getCachedAudioBlob, saveCachedAudioBlob } from '@/lib/reportStore';
 import {
   getSpeechLocale,
   resolveLanguageCode,
@@ -82,9 +83,36 @@ type WindowWithSpeechRecognition = Window & {
 };
 
 // Module-level audio ObjectURL cache shared across Chat and ResultsDashboard.
-// Entries are only revoked on eviction (never on unmount/stopSpeaking).
+// Entries are only revoked on eviction when not actively playing (never on unmount/stopSpeaking).
 const MAX_AUDIO_CACHE_ENTRIES = 80;
 const audioCache = new Map<string, string>();
+const activeAudioUrls = new Set<string>();
+const pendingRevokeUrls = new Set<string>();
+
+function safeRevokeObjectUrl(url: string): void {
+  if (activeAudioUrls.has(url)) {
+    pendingRevokeUrls.add(url);
+    return;
+  }
+  pendingRevokeUrls.delete(url);
+  try {
+    URL.revokeObjectURL(url);
+  } catch {
+    // Ignore revoke errors
+  }
+}
+
+function releaseActiveAudioUrl(url: string): void {
+  activeAudioUrls.delete(url);
+  if (pendingRevokeUrls.has(url)) {
+    pendingRevokeUrls.delete(url);
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore revoke errors
+    }
+  }
+}
 
 const SHORT_ABBREVIATIONS = new Set([
   'dr',
@@ -123,16 +151,22 @@ function setCachedAudioUrl(key: string, url: string): void {
   const existing = audioCache.get(key);
   if (existing && existing !== url) {
     audioCache.delete(key);
-    URL.revokeObjectURL(existing);
+    safeRevokeObjectUrl(existing);
   }
 
   while (audioCache.size >= MAX_AUDIO_CACHE_ENTRIES) {
-    const oldestKey = audioCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    const oldestUrl = audioCache.get(oldestKey);
-    audioCache.delete(oldestKey);
-    if (oldestUrl) {
-      URL.revokeObjectURL(oldestUrl);
+    let evicted = false;
+    for (const [candidateKey, candidateUrl] of audioCache.entries()) {
+      if (activeAudioUrls.has(candidateUrl)) {
+        continue;
+      }
+      audioCache.delete(candidateKey);
+      safeRevokeObjectUrl(candidateUrl);
+      evicted = true;
+      break;
+    }
+    if (!evicted) {
+      break;
     }
   }
 
@@ -143,7 +177,7 @@ function evictCachedAudioUrl(key: string): void {
   const existing = audioCache.get(key);
   if (!existing) return;
   audioCache.delete(key);
-  URL.revokeObjectURL(existing);
+  safeRevokeObjectUrl(existing);
 }
 
 function splitLongSegment(segment: string, maxLen: number): string[] {
@@ -711,6 +745,7 @@ export function useGeminiVoice(): UseGeminiVoiceResult {
         return 'cancelled';
       }
 
+      activeAudioUrls.add(url);
       const audio = new Audio(url);
       audioRef.current = audio;
 
@@ -724,6 +759,7 @@ export function useGeminiVoice(): UseGeminiVoiceResult {
           if (audioRef.current === audio) {
             cleanupAudioElement();
           }
+          releaseActiveAudioUrl(url);
           resolve(outcome);
         };
 
@@ -1135,8 +1171,9 @@ export function useGeminiVoice(): UseGeminiVoiceResult {
 
           const chunkText = chunks[index];
           const cacheKey = buildAudioCacheKey(normalizedLang, chunkText);
-          const cachedUrl = getCachedAudioUrl(cacheKey);
 
+          // Tier 1: In-memory ObjectURL cache (0 ms, 0 credits)
+          const cachedUrl = getCachedAudioUrl(cacheKey);
           if (cachedUrl) {
             const hit = Promise.resolve<PrefetchResult>({
               ok: true,
@@ -1147,31 +1184,65 @@ export function useGeminiVoice(): UseGeminiVoiceResult {
             return hit;
           }
 
-          const promise = synthesizeVoice({
-            text: chunkText,
-            language: normalizedLang,
-            signal: controller.signal,
-          })
-            .then(({ blob }): PrefetchResult => {
+          // Tier 1.5: On-device Dexie IndexedDB Blob cache -> Tier 2: /api/voice/speak
+          const promise = (async (): Promise<PrefetchResult> => {
+            try {
+              const storedClip = await getCachedAudioBlob(cacheKey);
               if (isStale()) {
                 return { ok: false, error: new DOMException('Aborted', 'AbortError') };
               }
+              if (storedClip?.blob && storedClip.blob.size > 0) {
+                const existingUrl = getCachedAudioUrl(cacheKey);
+                if (existingUrl) {
+                  return { ok: true, url: existingUrl, cacheKey };
+                }
+                const hydratedUrl = URL.createObjectURL(storedClip.blob);
+                setCachedAudioUrl(cacheKey, hydratedUrl);
+                return { ok: true, url: hydratedUrl, cacheKey };
+              }
+            } catch {
+              // Non-blocking: fall through to network synthesis if IndexedDB is unavailable
+            }
+
+            if (isStale()) {
+              return { ok: false, error: new DOMException('Aborted', 'AbortError') };
+            }
+
+            if (index === 0 && isMountedRef.current) {
+              setIsSynthesizing(true);
+              setIsSpeaking(false);
+            }
+
+            try {
+              const { blob, mimeType } = await synthesizeVoice({
+                text: chunkText,
+                language: normalizedLang,
+                signal: controller.signal,
+              });
+
+              if (blob && blob.size > 0) {
+                void saveCachedAudioBlob(cacheKey, blob, mimeType).catch(() => {
+                  // Non-blocking: IndexedDB write failures must not interrupt audio playback
+                });
+              }
+
+              if (isStale()) {
+                return { ok: false, error: new DOMException('Aborted', 'AbortError') };
+              }
+
               const objectUrl = URL.createObjectURL(blob);
               setCachedAudioUrl(cacheKey, objectUrl);
               return { ok: true, url: objectUrl, cacheKey };
-            })
-            .catch((error: unknown): PrefetchResult => ({ ok: false, error }));
+            } catch (error: unknown) {
+              return { ok: false, error };
+            }
+          })();
 
           prefetchPromises.set(index, promise);
           return promise;
         };
 
-        // Kick off Chunk 0 immediately
-        const firstChunkKey = buildAudioCacheKey(normalizedLang, chunks[0]);
-        if (!getCachedAudioUrl(firstChunkKey) && isMountedRef.current && !isStale()) {
-          setIsSynthesizing(true);
-          setIsSpeaking(false);
-        }
+        // Kick off Chunk 0 immediately (in-memory -> Dexie -> streamed network)
         startPrefetch(0);
 
         for (let i = 0; i < chunks.length; i += 1) {

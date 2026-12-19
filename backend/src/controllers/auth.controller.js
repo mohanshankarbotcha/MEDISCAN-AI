@@ -7,6 +7,16 @@ import { PasswordService } from '../services/password.service.js';
 import { TokenService } from '../services/token.service.js';
 import { EmailService } from '../services/email.service.js';
 import { asyncWrapper, AppError } from '../utils/errorHandler.js';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  issueAccessToken,
+  issueRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+  revokeRefreshToken,
+  revokeAllRefreshTokensForUser,
+} from '../utils/jwt.js';
+import { clearSharesForUser } from '../routes/share.routes.js';
 
 function requireDatabase() {
   if (!prisma.user) {
@@ -55,7 +65,28 @@ export const signup = asyncWrapper(async (req, res, next) => {
   const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
   await EmailService.sendVerificationEmail(email, fullName, verificationLink);
 
-  res.status(201).json({ message: 'Account created — please check your email to verify your account' });
+  const tokenPayload = {
+    sub: user.id.toString(),
+    email: user.email,
+    role: user.role,
+  };
+  const accessToken = issueAccessToken(tokenPayload);
+  const { token: refreshToken } = issueRefreshToken(tokenPayload);
+
+  res.status(201).json({
+    message: 'Account created — please check your email to verify your account',
+    accessToken,
+    token: accessToken,
+    refreshToken,
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    user: {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      isVerified: user.isVerified,
+    },
+  });
 });
 
 export const login = asyncWrapper(async (req, res, next) => {
@@ -76,12 +107,19 @@ export const login = asyncWrapper(async (req, res, next) => {
     data: { lastLogin: new Date() }
   });
 
-  const accessToken = TokenService.generateAccessToken(user.id, user.email, user.role);
-  const refreshToken = TokenService.generateRefreshToken(user.id);
+  const tokenPayload = {
+    sub: user.id.toString(),
+    email: user.email,
+    role: user.role,
+  };
+  const accessToken = issueAccessToken(tokenPayload);
+  const { token: refreshToken } = issueRefreshToken(tokenPayload);
 
   res.status(200).json({
     accessToken,
+    token: accessToken,
     refreshToken,
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
     user: {
       id: user.id,
       email: user.email,
@@ -90,6 +128,111 @@ export const login = asyncWrapper(async (req, res, next) => {
       isVerified: user.isVerified
     }
   });
+});
+
+function extractBearerToken(req) {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    return token || null;
+  }
+  return null;
+}
+
+export const refresh = (req, res) => {
+  const refreshToken = req.body?.refreshToken || extractBearerToken(req);
+  if (!refreshToken) {
+    return res.status(401).json({
+      error: 'Refresh token is required',
+      code: 'REFRESH_TOKEN_MISSING',
+    });
+  }
+
+  try {
+    const decoded = verifyRefreshToken(refreshToken);
+    const accessToken = issueAccessToken({
+      sub: decoded.sub,
+      email: decoded.email,
+      role: decoded.role,
+    });
+
+    return res.status(200).json({
+      accessToken,
+      token: accessToken,
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    });
+  } catch (err) {
+    return res.status(401).json({
+      error: err.message || 'Invalid or revoked refresh token',
+      code: err.code || 'INVALID_REFRESH_TOKEN',
+    });
+  }
+};
+
+export const logout = (req, res) => {
+  const refreshToken = req.body?.refreshToken || extractBearerToken(req);
+  const jti = req.body?.jti;
+
+  if (refreshToken) {
+    revokeRefreshToken(refreshToken);
+  }
+  if (jti && typeof jti === 'string') {
+    revokeRefreshToken(jti);
+  }
+
+  return res.status(200).json({ loggedOut: true });
+};
+
+export const deleteAccount = asyncWrapper(async (req, res) => {
+  const accessToken = extractBearerToken(req);
+  if (!accessToken) {
+    return res.status(401).json({
+      error: 'Unauthorized — valid access token required',
+      code: 'UNAUTHORIZED',
+    });
+  }
+
+  let decoded;
+  try {
+    decoded = verifyAccessToken(accessToken);
+  } catch (err) {
+    return res.status(401).json({
+      error: err.message || 'Unauthorized — valid access token required',
+      code: 'UNAUTHORIZED',
+    });
+  }
+
+  const userId = decoded.sub ?? decoded.id ?? decoded.userId;
+  if (userId !== undefined && userId !== null && userId !== '') {
+    revokeAllRefreshTokensForUser(userId);
+    clearSharesForUser(userId);
+  }
+
+  if (req.body?.refreshToken) {
+    revokeRefreshToken(req.body.refreshToken);
+  }
+
+  // Safely clear Prisma Session rows (and tolerate stateless mode / missing user)
+  const numericUserId = Number(userId);
+  if (Number.isInteger(numericUserId) && numericUserId > 0) {
+    try {
+      if (prisma.session?.deleteMany) {
+        await prisma.session.deleteMany({ where: { userId: numericUserId } });
+      }
+    } catch (err) {
+      console.warn('[Auth] Could not delete Prisma sessions on account deletion:', err.message);
+    }
+
+    try {
+      if (prisma.user?.delete) {
+        await prisma.user.delete({ where: { id: numericUserId } });
+      }
+    } catch {
+      // Ignore missing user (P2025) or FK constraints when reports/audit logs remain
+    }
+  }
+
+  return res.status(200).json({ deleted: true });
 });
 
 export const verifyEmail = asyncWrapper(async (req, res, next) => {

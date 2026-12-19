@@ -3,13 +3,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   Copy,
   Download,
+  ExternalLink,
+  FileJson2,
   Info,
+  Link2,
   Loader2,
   Printer,
+  RefreshCw,
   Square,
+  Trash2,
+  TrendingUp,
   Volume2,
 } from 'lucide-react';
 import {
@@ -19,6 +26,9 @@ import {
 } from '@/lib/api/mediscan';
 import { useGeminiVoice } from '@/hooks/useGeminiVoice';
 import { parseBiomarkers } from '@/lib/biomarkers';
+import { DEFAULT_USER_ID, type StoredReport } from '@/lib/db';
+import { downloadFhirBundle } from '@/lib/fhirExporter';
+import { analysisToStoredReport } from '@/lib/reportStore';
 import {
   getUiLabels,
   resolveLanguageCode,
@@ -43,6 +53,7 @@ interface ResultsDashboardProps {
   onSendChatMessage: (text?: string, options?: { voiceMode?: boolean }) => void;
   onStopChatStreaming: () => void;
   onClearChat: () => void;
+  onViewTrends?: () => void;
 }
 
 type BiomarkerFilter = 'all' | 'flagged' | 'normal';
@@ -207,9 +218,28 @@ export function ResultsDashboard({
   onSendChatMessage,
   onStopChatStreaming,
   onClearChat,
+  onViewTrends,
 }: ResultsDashboardProps) {
   const [filter, setFilter] = useState<BiomarkerFilter>('all');
   const [copiedQuestions, setCopiedQuestions] = useState(false);
+
+  const [fhirNotice, setFhirNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const fhirNoticeTimerRef = useRef<number | null>(null);
+
+  const [isCreatingShare, setIsCreatingShare] = useState(false);
+  const [isRefreshingShare, setIsRefreshingShare] = useState(false);
+  const [isRevokingShare, setIsRevokingShare] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [shareSession, setShareSession] = useState<{
+    token: string;
+    shareUrl: string;
+    expiresAt: number;
+    viewCount: number;
+  } | null>(null);
 
   const [internalLanguage, setInternalLanguage] = useState<SupportedLanguageCode>(() =>
     resolveLanguageCode(result.language)
@@ -260,6 +290,10 @@ export function ResultsDashboard({
       translationCacheRef.current = freshCache;
       setDisplayedResult(result);
       setInternalLanguage(incomingLang);
+      setFhirNotice(null);
+      setShareSession(null);
+      setShareError(null);
+      setShareCopied(false);
     } else {
       translationCacheRef.current.set(incomingLang, result);
       setDisplayedResult(result);
@@ -387,6 +421,220 @@ export function ResultsDashboard({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (fhirNoticeTimerRef.current !== null) {
+        window.clearTimeout(fhirNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const buildStoredReportSnapshot = (): StoredReport => {
+    const prepared = analysisToStoredReport(displayedResult, {
+      language: currentLanguage,
+    });
+    return {
+      ...prepared,
+      userId: prepared.userId ?? DEFAULT_USER_ID,
+      createdAt: prepared.createdAt ?? Date.now(),
+    };
+  };
+
+  const handleExportFhir = () => {
+    if (fhirNoticeTimerRef.current !== null) {
+      window.clearTimeout(fhirNoticeTimerRef.current);
+      fhirNoticeTimerRef.current = null;
+    }
+
+    try {
+      const stored = buildStoredReportSnapshot();
+      const { fileName, validation } = downloadFhirBundle(stored);
+
+      if (!validation.valid) {
+        setFhirNotice({
+          type: 'error',
+          text:
+            validation.errors[0] ||
+            'FHIR R4 validation failed. Please review extracted biomarkers.',
+        });
+        return;
+      }
+
+      setFhirNotice({
+        type: 'success',
+        text: `Valid FHIR R4 ✓ · ${fileName} (${validation.resourceCount} resources)`,
+      });
+      fhirNoticeTimerRef.current = window.setTimeout(() => {
+        setFhirNotice(null);
+        fhirNoticeTimerRef.current = null;
+      }, 4500);
+    } catch (err: unknown) {
+      setFhirNotice({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Unable to export FHIR R4 bundle right now.',
+      });
+    }
+  };
+
+  const handleCreateShareLink = async () => {
+    if (isCreatingShare) return;
+    setShareError(null);
+    setIsCreatingShare(true);
+
+    try {
+      const stored = buildStoredReportSnapshot();
+      const reportSnapshot = {
+        primaryFocus: stored.primaryFocus,
+        reportType: displayedResult.report_type || 'Medical Report',
+        reportDate: stored.reportDate,
+        language: stored.language,
+        riskScore: stored.riskScore,
+        riskLevel: stored.riskLevel,
+        clinicalExplanation: stored.clinicalExplanation,
+        recommendedGuidance: stored.recommendedGuidance,
+        doctorQuestions: stored.doctorQuestions,
+        biomarkers: stored.biomarkers.map((b) => ({
+          name: b.displayName || b.name,
+          value: b.normalizedValue,
+          unit: b.normalizedUnit,
+          rawValue: b.value,
+          rawUnit: b.unit,
+          ...(b.refMin !== undefined ? { refMin: b.refMin } : {}),
+          ...(b.refMax !== undefined ? { refMax: b.refMax } : {}),
+          status: b.status,
+        })),
+      };
+
+      const res = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reportSnapshot }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        expiresAt?: number;
+        viewCount?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !data.token) {
+        throw new Error(data.error || 'Unable to create 24h share link right now.');
+      }
+
+      const fullUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/share/${data.token}`
+          : `/share/${data.token}`;
+
+      setShareSession({
+        token: data.token,
+        shareUrl: fullUrl,
+        expiresAt:
+          typeof data.expiresAt === 'number'
+            ? data.expiresAt
+            : Date.now() + 24 * 60 * 60 * 1000,
+        viewCount: typeof data.viewCount === 'number' ? data.viewCount : 0,
+      });
+
+      try {
+        await navigator.clipboard?.writeText(fullUrl);
+        setShareCopied(true);
+        window.setTimeout(() => setShareCopied(false), 2500);
+      } catch {
+        // Clipboard permission denied or unavailable; link remains visible for manual copy
+      }
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to create 24h share link right now.'
+      );
+    } finally {
+      setIsCreatingShare(false);
+    }
+  };
+
+  const handleCopyShareUrl = async () => {
+    if (!shareSession) return;
+    try {
+      await navigator.clipboard?.writeText(shareSession.shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleRefreshShareViews = async () => {
+    if (!shareSession || isRefreshingShare) return;
+    setShareError(null);
+    setIsRefreshingShare(true);
+    try {
+      const res = await fetch(
+        `/api/share/${encodeURIComponent(shareSession.token)}/logs`,
+        { method: 'GET' }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        viewCount?: number;
+        expiresAt?: number;
+        error?: string;
+      };
+      if (res.status === 410 || res.status === 404) {
+        setShareSession(null);
+        setShareError(data.error || 'This doctor share link has expired (24h limit).');
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to refresh view count.');
+      }
+      setShareSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              viewCount:
+                typeof data.viewCount === 'number' ? data.viewCount : prev.viewCount,
+              expiresAt:
+                typeof data.expiresAt === 'number' ? data.expiresAt : prev.expiresAt,
+            }
+          : null
+      );
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error ? err.message : 'Unable to refresh view count.'
+      );
+    } finally {
+      setIsRefreshingShare(false);
+    }
+  };
+
+  const handleRevokeShareLink = async () => {
+    if (!shareSession || isRevokingShare) return;
+    setShareError(null);
+    setIsRevokingShare(true);
+    try {
+      const res = await fetch(
+        `/api/share/${encodeURIComponent(shareSession.token)}`,
+        { method: 'DELETE' }
+      );
+      if (!res.ok && res.status !== 404 && res.status !== 410) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || 'Unable to revoke share link.');
+      }
+      setShareSession(null);
+      setShareCopied(false);
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error ? err.message : 'Unable to revoke share link.'
+      );
+    } finally {
+      setIsRevokingShare(false);
+    }
+  };
+
   const handleDownloadBrief = () => {
     const briefMarkdown = [
       `# MediScan AI — Clinical Summary (${currentLanguage})`,
@@ -471,6 +719,46 @@ export function ResultsDashboard({
               <Printer size={14} />
               <span className="hidden sm:inline">Print</span>
             </button>
+            {onViewTrends && (
+              <button
+                type="button"
+                onClick={onViewTrends}
+                className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+                title="View longitudinal biomarker trends"
+              >
+                <TrendingUp size={14} />
+                <span>View Trends</span>
+                <ArrowRight size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleExportFhir}
+              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3.5 text-[13px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+              title="Export ABDM-ready FHIR R4 Bundle JSON"
+            >
+              <FileJson2 size={14} />
+              <span>Export FHIR R4</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCreateShareLink()}
+              disabled={isCreatingShare}
+              className="no-print inline-flex h-10 items-center gap-1.5 rounded-full border border-[#292524] bg-[#292524] px-3.5 text-[13px] font-medium text-[#ffffff] transition-colors hover:bg-[#0c0a09] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+              title="Create an anonymized 24-hour doctor share link with view logging"
+            >
+              {isCreatingShare ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Creating Link…</span>
+                </>
+              ) : (
+                <>
+                  <Link2 size={14} />
+                  <span>Share 24h Link</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={handleToggleSummaryAudio}
@@ -517,6 +805,124 @@ export function ResultsDashboard({
             </div>
           </div>
         </div>
+
+        {fhirNotice && (
+          <div
+            role={fhirNotice.type === 'error' ? 'alert' : 'status'}
+            className={`no-print mb-6 flex items-center justify-between gap-3 rounded-xl border bg-[#ffffff] px-4 py-3 text-[13px] ${
+              fhirNotice.type === 'error'
+                ? 'border-[#dc2626]/30 text-[#dc2626]'
+                : 'border-[#16a34a]/30 text-[#15803d]'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {fhirNotice.type === 'error' ? (
+                <AlertCircle size={15} className="shrink-0" />
+              ) : (
+                <Check size={15} className="shrink-0" />
+              )}
+              <span className="font-medium">{fhirNotice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFhirNotice(null)}
+              className="text-[12px] font-medium text-[#292524] hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {shareError && (
+          <div
+            role="alert"
+            className="no-print mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#dc2626]/30 bg-[#ffffff] px-4 py-3 text-[13px] text-[#dc2626]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{shareError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShareError(null)}
+              className="text-[12px] font-medium text-[#292524] hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {shareSession && (
+          <div className="no-print mb-6 flex flex-col gap-3 rounded-xl border border-[#e7e5e4] bg-[#ffffff] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-[13px]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f0efed] px-2.5 py-1 font-mono text-[11px] font-medium text-[#292524]">
+                <Link2 size={12} />
+                24h Share Active
+              </span>
+              <a
+                href={`/share/${encodeURIComponent(shareSession.token)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1 truncate font-mono text-[12px] font-medium text-[#292524] underline decoration-[#d6d3d1] underline-offset-2 hover:decoration-[#292524]"
+              >
+                <span className="truncate">/share/{shareSession.token}</span>
+                <ExternalLink size={12} className="shrink-0" />
+              </a>
+              <span className="font-mono text-[11px] text-[#777169]">
+                Expires in 24h ·{' '}
+                {new Date(shareSession.expiresAt).toLocaleString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-2.5 py-1 font-mono text-[11px] font-medium text-[#292524]">
+                <span>
+                  {shareSession.viewCount}{' '}
+                  {shareSession.viewCount === 1 ? 'view' : 'views'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshShareViews()}
+                  disabled={isRefreshingShare}
+                  aria-label="Refresh share link view count"
+                  title="Refresh view count"
+                  className="ml-0.5 inline-flex items-center text-[#777169] transition-colors hover:text-[#292524] disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw
+                    size={11}
+                    className={isRefreshingShare ? 'animate-spin' : ''}
+                  />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyShareUrl()}
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#e7e5e4] bg-[#f0efed] px-3 text-[12px] font-medium text-[#292524] transition-colors hover:border-[#292524] cursor-pointer"
+              >
+                {shareCopied ? <Check size={12} /> : <Copy size={12} />}
+                <span>{shareCopied ? 'Copied' : 'Copy'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRevokeShareLink()}
+                disabled={isRevokingShare}
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#dc2626]/30 bg-[#ffffff] px-3 text-[12px] font-medium text-[#dc2626] transition-colors hover:bg-[#dc2626]/5 disabled:opacity-50 cursor-pointer"
+              >
+                {isRevokingShare ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Trash2 size={12} />
+                )}
+                <span>Revoke</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {translationError && (
           <div

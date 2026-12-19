@@ -1,0 +1,1462 @@
+{
+  "version": "1.0",
+  "description": "30 synthetic clinical lab reports (20 digital, 10 scanned_ocr) with verbatim groundTruth biomarkers and mathematically verified reference-range statuses for MediScan AI R2 evaluation.",
+  "reports": [
+    {
+      "id": "RPT-01",
+      "title": "Complete Blood Count — Digital",
+      "sourceType": "digital",
+      "text": "SYNTHETIC METRO LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-01 | Panel: CBC\nSpecimen: Whole Blood (EDTA) | Report Date: 2026-01-12\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nHemoglobin                      13.4      g/dL        12.5 - 16.5\nWBC Count                       11.8      10^3/uL     4 - 10\nPlatelet Count                  245       10^3/uL     150 - 450\nRBC Count                       4.7       10^6/uL     4.2 - 5.9\nHematocrit                      41.2      %           36 - 50\nMCV                             88        fL          80 - 100\n----------------------------------------------------------------\nMethod: Automated Hematology Analyzer\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Hemoglobin",
+          "value": 13.4,
+          "unit": "g/dL",
+          "refMin": 12.5,
+          "refMax": 16.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "WBC Count",
+          "value": 11.8,
+          "unit": "10^3/uL",
+          "refMin": 4,
+          "refMax": 10,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Platelet Count",
+          "value": 245,
+          "unit": "10^3/uL",
+          "refMin": 150,
+          "refMax": 450,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "RBC Count",
+          "value": 4.7,
+          "unit": "10^6/uL",
+          "refMin": 4.2,
+          "refMax": 5.9,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Hematocrit",
+          "value": 41.2,
+          "unit": "%",
+          "refMin": 36,
+          "refMax": 50,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "MCV",
+          "value": 88,
+          "unit": "fL",
+          "refMin": 80,
+          "refMax": 100,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-02",
+      "title": "Complete Blood Count (Anemia Workup) — Digital",
+      "sourceType": "digital",
+      "text": "CLEARPATH DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-02 | Panel: CBC Anemia Profile\nSpecimen: Whole Blood (EDTA) | Report Date: 2026-01-24\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nHemoglobin                      9.8       g/dL        12 - 16\nHematocrit                      30.5      %           36 - 46\nMCV                             72.4      fL          80 - 100\nMCH                             23.1      pg          27 - 32\nMCHC                            32.1      g/dL        31.5 - 36\n----------------------------------------------------------------\nMicrocytic hypochromic indices noted for clinician review.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Hemoglobin",
+          "value": 9.8,
+          "unit": "g/dL",
+          "refMin": 12,
+          "refMax": 16,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Hematocrit",
+          "value": 30.5,
+          "unit": "%",
+          "refMin": 36,
+          "refMax": 46,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCV",
+          "value": 72.4,
+          "unit": "fL",
+          "refMin": 80,
+          "refMax": 100,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCH",
+          "value": 23.1,
+          "unit": "pg",
+          "refMin": 27,
+          "refMax": 32,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCHC",
+          "value": 32.1,
+          "unit": "g/dL",
+          "refMin": 31.5,
+          "refMax": 36,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-03",
+      "title": "Lipid Profile (Elevated) — Digital",
+      "sourceType": "digital",
+      "text": "DECCAN CLINICAL LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-03 | Panel: Lipid Profile\nSpecimen: Fasting Serum | Report Date: 2026-02-05\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nTotal Cholesterol               248       mg/dL       < 200\nLDL Cholesterol                 166       mg/dL       < 100\nHDL Cholesterol                 34        mg/dL       > 40\nTriglycerides                   240       mg/dL       < 150\nNon-HDL Cholesterol             214       mg/dL       < 130\n----------------------------------------------------------------\nFasting state confirmed.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Total Cholesterol",
+          "value": 248,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 200,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "LDL Cholesterol",
+          "value": 166,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 100,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HDL Cholesterol",
+          "value": 34,
+          "unit": "mg/dL",
+          "refMin": 40,
+          "refMax": null,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Triglycerides",
+          "value": 240,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 150,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Non-HDL Cholesterol",
+          "value": 214,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 130,
+          "expectedStatus": "high"
+        }
+      ]
+    },
+    {
+      "id": "RPT-04",
+      "title": "Lipid Profile (Baseline Normal) — Digital",
+      "sourceType": "digital",
+      "text": "APEX HEALTH LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-04 | Panel: Lipid Profile\nSpecimen: Fasting Serum | Report Date: 2026-02-16\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nTotal Cholesterol               176       mg/dL       < 200\nLDL Cholesterol                 92        mg/dL       < 100\nHDL Cholesterol                 56        mg/dL       > 40\nTriglycerides                   118       mg/dL       < 150\nVLDL Cholesterol                24        mg/dL       5 - 30\n----------------------------------------------------------------\nDesirable lipid thresholds applied.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Total Cholesterol",
+          "value": 176,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 200,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "LDL Cholesterol",
+          "value": 92,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 100,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "HDL Cholesterol",
+          "value": 56,
+          "unit": "mg/dL",
+          "refMin": 40,
+          "refMax": null,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Triglycerides",
+          "value": 118,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 150,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "VLDL Cholesterol",
+          "value": 24,
+          "unit": "mg/dL",
+          "refMin": 5,
+          "refMax": 30,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-05",
+      "title": "Diabetes & Glycemic Panel — Digital",
+      "sourceType": "digital",
+      "text": "VERITAS PATHOLOGY\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-05 | Panel: Diabetes Panel\nSpecimen: Fluoride Plasma / Whole Blood | Report Date: 2026-02-28\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nFasting Glucose                 156       mg/dL       70 - 99\nHbA1c                           7.8       %           < 5.7\nPostprandial Glucose            238       mg/dL       70 - 140\nRandom Glucose                  132       mg/dL       70 - 140\nFasting Insulin                 14.2      uIU/mL      2.6 - 24.9\n----------------------------------------------------------------\nHPLC method used for HbA1c.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Fasting Glucose",
+          "value": 156,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 99,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HbA1c",
+          "value": 7.8,
+          "unit": "%",
+          "refMin": null,
+          "refMax": 5.7,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Postprandial Glucose",
+          "value": 238,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 140,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Random Glucose",
+          "value": 132,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 140,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Fasting Insulin",
+          "value": 14.2,
+          "unit": "uIU/mL",
+          "refMin": 2.6,
+          "refMax": 24.9,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-06",
+      "title": "Diabetes Screening Panel — Digital",
+      "sourceType": "digital",
+      "text": "NORTHSTAR LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-06 | Panel: Glycemic Screening\nSpecimen: Venous Blood | Report Date: 2026-03-04\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nFasting Glucose                 112       mg/dL       70 - 99\nHbA1c                           6.1       %           < 5.7\nEstimated Average Glucose       128       mg/dL       70 - 117\nFructosamine                    248       umol/L      205 - 285\n----------------------------------------------------------------\nOne-sided threshold shown for HbA1c.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Fasting Glucose",
+          "value": 112,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 99,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HbA1c",
+          "value": 6.1,
+          "unit": "%",
+          "refMin": null,
+          "refMax": 5.7,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Estimated Average Glucose",
+          "value": 128,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 117,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Fructosamine",
+          "value": 248,
+          "unit": "umol/L",
+          "refMin": 205,
+          "refMax": 285,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-07",
+      "title": "Liver Function Test (Elevated Transaminases) — Digital",
+      "sourceType": "digital",
+      "text": "GREENLEAF DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-07 | Panel: LFT\nSpecimen: Serum | Report Date: 2026-03-11\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nALT                             78        U/L         7 - 56\nAST                             64        U/L         10 - 40\nALP                             94        U/L         44 - 147\nTotal Bilirubin                 1.8       mg/dL       0.2 - 1.2\nDirect Bilirubin                0.3       mg/dL       0 - 0.4\nAlbumin                         4.1       g/dL        3.5 - 5\n----------------------------------------------------------------\nEnzymatic colorimetric assay.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "ALT",
+          "value": 78,
+          "unit": "U/L",
+          "refMin": 7,
+          "refMax": 56,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "AST",
+          "value": 64,
+          "unit": "U/L",
+          "refMin": 10,
+          "refMax": 40,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "ALP",
+          "value": 94,
+          "unit": "U/L",
+          "refMin": 44,
+          "refMax": 147,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Total Bilirubin",
+          "value": 1.8,
+          "unit": "mg/dL",
+          "refMin": 0.2,
+          "refMax": 1.2,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Direct Bilirubin",
+          "value": 0.3,
+          "unit": "mg/dL",
+          "refMin": 0,
+          "refMax": 0.4,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Albumin",
+          "value": 4.1,
+          "unit": "g/dL",
+          "refMin": 3.5,
+          "refMax": 5,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-08",
+      "title": "Liver Function Test (Routine) — Digital",
+      "sourceType": "digital",
+      "text": "SUNRISE MEDICAL LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-08 | Panel: LFT Routine\nSpecimen: Serum | Report Date: 2026-03-22\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nALT                             28        U/L         7 - 56\nAST                             24        U/L         10 - 40\nGGT                             82        U/L         9 - 48\nTotal Protein                   7.2       g/dL        6 - 8.3\nGlobulin                        2.9       g/dL        2 - 3.5\n----------------------------------------------------------------\nRoutine hepatic biochemistry.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "ALT",
+          "value": 28,
+          "unit": "U/L",
+          "refMin": 7,
+          "refMax": 56,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "AST",
+          "value": 24,
+          "unit": "U/L",
+          "refMin": 10,
+          "refMax": 40,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "GGT",
+          "value": 82,
+          "unit": "U/L",
+          "refMin": 9,
+          "refMax": 48,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Total Protein",
+          "value": 7.2,
+          "unit": "g/dL",
+          "refMin": 6,
+          "refMax": 8.3,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Globulin",
+          "value": 2.9,
+          "unit": "g/dL",
+          "refMin": 2,
+          "refMax": 3.5,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-09",
+      "title": "Kidney Function Test (Impaired Clearance) — Digital",
+      "sourceType": "digital",
+      "text": "COASTAL REFERENCE LAB\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-09 | Panel: KFT\nSpecimen: Serum | Report Date: 2026-04-02\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nCreatinine                      1.9       mg/dL       0.7 - 1.3\nBUN                             32        mg/dL       7 - 20\nUrea                            68        mg/dL       15 - 45\nUric Acid                       8.4       mg/dL       3.5 - 7.2\neGFR                            44        mL/min      > 60\n----------------------------------------------------------------\neGFR calculated via CKD-EPI equation.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Creatinine",
+          "value": 1.9,
+          "unit": "mg/dL",
+          "refMin": 0.7,
+          "refMax": 1.3,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "BUN",
+          "value": 32,
+          "unit": "mg/dL",
+          "refMin": 7,
+          "refMax": 20,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Urea",
+          "value": 68,
+          "unit": "mg/dL",
+          "refMin": 15,
+          "refMax": 45,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Uric Acid",
+          "value": 8.4,
+          "unit": "mg/dL",
+          "refMin": 3.5,
+          "refMax": 7.2,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "eGFR",
+          "value": 44,
+          "unit": "mL/min",
+          "refMin": 60,
+          "refMax": null,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-10",
+      "title": "Kidney Function Test (Normal) — Digital",
+      "sourceType": "digital",
+      "text": "UNITY DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-10 | Panel: KFT Routine\nSpecimen: Serum | Report Date: 2026-04-14\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nCreatinine                      0.9       mg/dL       0.7 - 1.3\nBUN                             13        mg/dL       7 - 20\nUric Acid                       5.1       mg/dL       3.5 - 7.2\nSodium                          140       mEq/L       136 - 145\nPotassium                       4.3       mEq/L       3.5 - 5.1\n----------------------------------------------------------------\nISE electrolyte method.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Creatinine",
+          "value": 0.9,
+          "unit": "mg/dL",
+          "refMin": 0.7,
+          "refMax": 1.3,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "BUN",
+          "value": 13,
+          "unit": "mg/dL",
+          "refMin": 7,
+          "refMax": 20,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Uric Acid",
+          "value": 5.1,
+          "unit": "mg/dL",
+          "refMin": 3.5,
+          "refMax": 7.2,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Sodium",
+          "value": 140,
+          "unit": "mEq/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Potassium",
+          "value": 4.3,
+          "unit": "mEq/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-11",
+      "title": "Thyroid Function Panel (Hypothyroid Pattern) — Digital",
+      "sourceType": "digital",
+      "text": "MERIDIAN LAB SERVICES\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-11 | Panel: Thyroid Panel\nSpecimen: Serum | Report Date: 2026-04-21\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nTSH                             9.4       mIU/L       0.4 - 4\nFree T4                         0.62      ng/dL       0.8 - 1.8\nFree T3                         1.8       pg/mL       2.3 - 4.2\nTotal T4                        5.4       ug/dL       4.5 - 12\n----------------------------------------------------------------\nChemiluminescent immunoassay.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "TSH",
+          "value": 9.4,
+          "unit": "mIU/L",
+          "refMin": 0.4,
+          "refMax": 4,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Free T4",
+          "value": 0.62,
+          "unit": "ng/dL",
+          "refMin": 0.8,
+          "refMax": 1.8,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Free T3",
+          "value": 1.8,
+          "unit": "pg/mL",
+          "refMin": 2.3,
+          "refMax": 4.2,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Total T4",
+          "value": 5.4,
+          "unit": "ug/dL",
+          "refMin": 4.5,
+          "refMax": 12,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-12",
+      "title": "Thyroid Function Panel (Hyperthyroid Pattern) — Digital",
+      "sourceType": "digital",
+      "text": "HORIZON CLINICAL LAB\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-12 | Panel: Thyroid Panel\nSpecimen: Serum | Report Date: 2026-05-03\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nTSH                             0.08      mIU/L       0.4 - 4\nFree T4                         2.6       ng/dL       0.8 - 1.8\nFree T3                         5.9       pg/mL       2.3 - 4.2\nTotal T3                        245       ng/dL       80 - 200\n----------------------------------------------------------------\nMorning fasting sample.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "TSH",
+          "value": 0.08,
+          "unit": "mIU/L",
+          "refMin": 0.4,
+          "refMax": 4,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Free T4",
+          "value": 2.6,
+          "unit": "ng/dL",
+          "refMin": 0.8,
+          "refMax": 1.8,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Free T3",
+          "value": 5.9,
+          "unit": "pg/mL",
+          "refMin": 2.3,
+          "refMax": 4.2,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Total T3",
+          "value": 245,
+          "unit": "ng/dL",
+          "refMin": 80,
+          "refMax": 200,
+          "expectedStatus": "high"
+        }
+      ]
+    },
+    {
+      "id": "RPT-13",
+      "title": "Serum Electrolytes Panel (Critical Potassium) — Digital",
+      "sourceType": "digital",
+      "text": "METRO ACUTE LAB\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-13 | Panel: Electrolytes STAT\nSpecimen: Heparinized Plasma | Report Date: 2026-05-11\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nSodium                          139       mmol/L      136 - 145\nPotassium                       6.8       mmol/L      3.5 - 5.1  [Critical: < 2.5 or > 6.5]\nChloride                        102       mmol/L      98 - 107\nBicarbonate                     19        mmol/L      22 - 29\nCalcium                         9.2       mg/dL       8.5 - 10.5\n----------------------------------------------------------------\nNon-hemolyzed specimen verified.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Sodium",
+          "value": 139,
+          "unit": "mmol/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Potassium",
+          "value": 6.8,
+          "unit": "mmol/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "critical",
+          "criticalLow": 2.5,
+          "criticalHigh": 6.5
+        },
+        {
+          "name": "Chloride",
+          "value": 102,
+          "unit": "mmol/L",
+          "refMin": 98,
+          "refMax": 107,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Bicarbonate",
+          "value": 19,
+          "unit": "mmol/L",
+          "refMin": 22,
+          "refMax": 29,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Calcium",
+          "value": 9.2,
+          "unit": "mg/dL",
+          "refMin": 8.5,
+          "refMax": 10.5,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-14",
+      "title": "Electrolytes & Minerals Panel — Digital",
+      "sourceType": "digital",
+      "text": "PINNACLE BIO LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-14 | Panel: Mineral Panel\nSpecimen: Serum | Report Date: 2026-05-19\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nSodium                          131       mmol/L      136 - 145\nPotassium                       4.1       mmol/L      3.5 - 5.1\nChloride                        94        mmol/L      98 - 107\nMagnesium                       2.1       mg/dL       1.7 - 2.4\nPhosphorus                      5.1       mg/dL       2.5 - 4.5\n----------------------------------------------------------------\nProcessed within 2 hours of collection.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Sodium",
+          "value": 131,
+          "unit": "mmol/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Potassium",
+          "value": 4.1,
+          "unit": "mmol/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Chloride",
+          "value": 94,
+          "unit": "mmol/L",
+          "refMin": 98,
+          "refMax": 107,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Magnesium",
+          "value": 2.1,
+          "unit": "mg/dL",
+          "refMin": 1.7,
+          "refMax": 2.4,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Phosphorus",
+          "value": 5.1,
+          "unit": "mg/dL",
+          "refMin": 2.5,
+          "refMax": 4.5,
+          "expectedStatus": "high"
+        }
+      ]
+    },
+    {
+      "id": "RPT-15",
+      "title": "Iron Studies Panel — Digital",
+      "sourceType": "digital",
+      "text": "CITYCARE DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-15 | Panel: Iron Studies\nSpecimen: Serum / Whole Blood | Report Date: 2026-05-27\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nSerum Iron                      38        ug/dL       60 - 170\nFerritin                        11.5      ng/mL       30 - 300\nTIBC                            485       ug/dL       250 - 450\nTransferrin Saturation          8.2       %           20 - 50\nHemoglobin                      10.6      g/dL        12 - 16\n----------------------------------------------------------------\nFasting morning blood draw.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Serum Iron",
+          "value": 38,
+          "unit": "ug/dL",
+          "refMin": 60,
+          "refMax": 170,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Ferritin",
+          "value": 11.5,
+          "unit": "ng/mL",
+          "refMin": 30,
+          "refMax": 300,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "TIBC",
+          "value": 485,
+          "unit": "ug/dL",
+          "refMin": 250,
+          "refMax": 450,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Transferrin Saturation",
+          "value": 8.2,
+          "unit": "%",
+          "refMin": 20,
+          "refMax": 50,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Hemoglobin",
+          "value": 10.6,
+          "unit": "g/dL",
+          "refMin": 12,
+          "refMax": 16,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-16",
+      "title": "Vitamin & Micronutrient Panel — Digital",
+      "sourceType": "digital",
+      "text": "LOTUS PATH LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-16 | Panel: Vitamin Panel\nSpecimen: Serum | Report Date: 2026-06-05\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nVitamin D                       16.4      ng/mL       30 - 100\nVitamin B12                     168       pg/mL       200 - 900\nFolate                          9.8       ng/mL       3.1 - 17.5\nCalcium                         9.4       mg/dL       8.5 - 10.5\nMagnesium                       1.4       mg/dL       1.7 - 2.4\n----------------------------------------------------------------\n25-hydroxy Vitamin D reported.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Vitamin D",
+          "value": 16.4,
+          "unit": "ng/mL",
+          "refMin": 30,
+          "refMax": 100,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Vitamin B12",
+          "value": 168,
+          "unit": "pg/mL",
+          "refMin": 200,
+          "refMax": 900,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Folate",
+          "value": 9.8,
+          "unit": "ng/mL",
+          "refMin": 3.1,
+          "refMax": 17.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Calcium",
+          "value": 9.4,
+          "unit": "mg/dL",
+          "refMin": 8.5,
+          "refMax": 10.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Magnesium",
+          "value": 1.4,
+          "unit": "mg/dL",
+          "refMin": 1.7,
+          "refMax": 2.4,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-17",
+      "title": "Cardiac & Inflammatory Markers — Digital",
+      "sourceType": "digital",
+      "text": "PRIME DIAGNOSTIC HUB\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-17 | Panel: Inflammation Panel\nSpecimen: Serum / Whole Blood | Report Date: 2026-06-14\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nhs-CRP                          6.4       mg/L        < 3\nLDH                             292       U/L         125 - 220\nCK-MB                           14        U/L         0 - 25\nHomocysteine                    21.5      umol/L      5 - 15\nESR                             34        mm/hr       0 - 20\n----------------------------------------------------------------\nHigh-sensitivity CRP assay.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "hs-CRP",
+          "value": 6.4,
+          "unit": "mg/L",
+          "refMin": null,
+          "refMax": 3,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "LDH",
+          "value": 292,
+          "unit": "U/L",
+          "refMin": 125,
+          "refMax": 220,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "CK-MB",
+          "value": 14,
+          "unit": "U/L",
+          "refMin": 0,
+          "refMax": 25,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Homocysteine",
+          "value": 21.5,
+          "unit": "umol/L",
+          "refMin": 5,
+          "refMax": 15,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "ESR",
+          "value": 34,
+          "unit": "mm/hr",
+          "refMin": 0,
+          "refMax": 20,
+          "expectedStatus": "high"
+        }
+      ]
+    },
+    {
+      "id": "RPT-18",
+      "title": "Executive Health Checkup (Normal) — Digital",
+      "sourceType": "digital",
+      "text": "CRESTVIEW LABS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-18 | Panel: Comprehensive Wellness\nSpecimen: Serum / Whole Blood | Report Date: 2026-06-22\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nFasting Glucose                 89        mg/dL       70 - 99\nTotal Cholesterol               184       mg/dL       < 200\nCreatinine                      0.85      mg/dL       0.7 - 1.3\nALT                             26        U/L         7 - 56\nTSH                             2.1       mIU/L       0.4 - 4\nHemoglobin                      14.3      g/dL        13 - 17\n----------------------------------------------------------------\nAll core wellness parameters within reference range.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Fasting Glucose",
+          "value": 89,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 99,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Total Cholesterol",
+          "value": 184,
+          "unit": "mg/dL",
+          "refMin": null,
+          "refMax": 200,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Creatinine",
+          "value": 0.85,
+          "unit": "mg/dL",
+          "refMin": 0.7,
+          "refMax": 1.3,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "ALT",
+          "value": 26,
+          "unit": "U/L",
+          "refMin": 7,
+          "refMax": 56,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "TSH",
+          "value": 2.1,
+          "unit": "mIU/L",
+          "refMin": 0.4,
+          "refMax": 4,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Hemoglobin",
+          "value": 14.3,
+          "unit": "g/dL",
+          "refMin": 13,
+          "refMax": 17,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-19",
+      "title": "Critical Metabolic Alert Panel — Digital",
+      "sourceType": "digital",
+      "text": "APEX ACUTE DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-19 | Panel: Emergency Biochemistry\nSpecimen: Venous Plasma | Report Date: 2026-07-02\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nRandom Glucose                  445       mg/dL       70 - 140  [Critical: < 40 or > 400]\nSodium                          117       mmol/L      136 - 145  [Critical: < 120 or > 160]\nPotassium                       4.6       mmol/L      3.5 - 5.1\nCreatinine                      1.7       mg/dL       0.7 - 1.3\nBicarbonate                     16        mmol/L      22 - 29\n----------------------------------------------------------------\nSTAT values flagged for immediate clinician notification.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "Random Glucose",
+          "value": 445,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 140,
+          "expectedStatus": "critical",
+          "criticalLow": 40,
+          "criticalHigh": 400
+        },
+        {
+          "name": "Sodium",
+          "value": 117,
+          "unit": "mmol/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "critical",
+          "criticalLow": 120,
+          "criticalHigh": 160
+        },
+        {
+          "name": "Potassium",
+          "value": 4.6,
+          "unit": "mmol/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Creatinine",
+          "value": 1.7,
+          "unit": "mg/dL",
+          "refMin": 0.7,
+          "refMax": 1.3,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Bicarbonate",
+          "value": 16,
+          "unit": "mmol/L",
+          "refMin": 22,
+          "refMax": 29,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-20",
+      "title": "Coagulation & Protein Monitoring — Digital",
+      "sourceType": "digital",
+      "text": "BLUEWATER DIAGNOSTICS\nDIAGNOSTIC LABORATORY REPORT\nReport ID: RPT-20 | Panel: Coagulation & Renal Follow-up\nSpecimen: Citrated Plasma / Serum | Report Date: 2026-07-10\n----------------------------------------------------------------\nTest Name                       Result    Unit        Ref. Range\n----------------------------------------------------------------\nPT                              12.6      sec         11 - 13.5\nINR                             1.05      ratio       0.8 - 1.2\nCalcium                         8.1       mg/dL       8.5 - 10.5\nAlbumin                         3.1       g/dL        3.5 - 5\nUric Acid                       4.9       mg/dL       3.5 - 7.2\n----------------------------------------------------------------\nRoutine monitoring panel.\nEnd of Report",
+      "groundTruth": [
+        {
+          "name": "PT",
+          "value": 12.6,
+          "unit": "sec",
+          "refMin": 11,
+          "refMax": 13.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "INR",
+          "value": 1.05,
+          "unit": "ratio",
+          "refMin": 0.8,
+          "refMax": 1.2,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Calcium",
+          "value": 8.1,
+          "unit": "mg/dL",
+          "refMin": 8.5,
+          "refMax": 10.5,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Albumin",
+          "value": 3.1,
+          "unit": "g/dL",
+          "refMin": 3.5,
+          "refMax": 5,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Uric Acid",
+          "value": 4.9,
+          "unit": "mg/dL",
+          "refMin": 3.5,
+          "refMax": 7.2,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-21",
+      "title": "Diabetes & Lipids SI Units — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "SYNTHETIC  REGIONAL   LAB   (SCAN)\nReport Ref: RPT-21    Date: 2026-07-14\n|  Parameter        |   Result           |  Ref Range   |\n\n|  Fasting Glucose   |  7.4  mmol/L  |  3.9 - 5.5  |\n|  HbA1c   |  56  mmol/mol  |  < 42  |\n|  Total Cholesterol   |  5.8  mmol/L  |  < 5.2  |\n|  HDL Cholesterol   |  0.9  mmol/L  |  > 1  |\n|  Triglycerides   |  2.3  mmol/L  |  < 1.7  |\n\n| End of Scanned Summary |",
+      "groundTruth": [
+        {
+          "name": "Fasting Glucose",
+          "value": 7.4,
+          "unit": "mmol/L",
+          "refMin": 3.9,
+          "refMax": 5.5,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HbA1c",
+          "value": 56,
+          "unit": "mmol/mol",
+          "refMin": null,
+          "refMax": 42,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Total Cholesterol",
+          "value": 5.8,
+          "unit": "mmol/L",
+          "refMin": null,
+          "refMax": 5.2,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HDL Cholesterol",
+          "value": 0.9,
+          "unit": "mmol/L",
+          "refMin": 1,
+          "refMax": null,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Triglycerides",
+          "value": 2.3,
+          "unit": "mmol/L",
+          "refMin": null,
+          "refMax": 1.7,
+          "expectedStatus": "high"
+        }
+      ]
+    },
+    {
+      "id": "RPT-22",
+      "title": "CBC Panel (g/L Mixed Units) — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "WESTSIDE   PATHOLOGY   CENTRE\nPanel: Hematology   Report Date: 2026-07-19\nTest\t\tValue   Unit\t\tReference\n\nHemoglobin\t\t112   g/L\t\tRef: 120 - 160\nHematocrit\t\t34.2   %\t\tRef: 36 - 48\nMCV\t\t76.5   fL\t\tRef: 80 - 100\nMCH\t\t25   pg\t\tRef: 27 - 32\nMCHC\t\t32.7   g/dL\t\tRef: 31.5 - 36\n\nOCR Capture Quality: Moderate",
+      "groundTruth": [
+        {
+          "name": "Hemoglobin",
+          "value": 112,
+          "unit": "g/L",
+          "refMin": 120,
+          "refMax": 160,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Hematocrit",
+          "value": 34.2,
+          "unit": "%",
+          "refMin": 36,
+          "refMax": 48,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCV",
+          "value": 76.5,
+          "unit": "fL",
+          "refMin": 80,
+          "refMax": 100,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCH",
+          "value": 25,
+          "unit": "pg",
+          "refMin": 27,
+          "refMax": 32,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "MCHC",
+          "value": 32.7,
+          "unit": "g/dL",
+          "refMin": 31.5,
+          "refMax": 36,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-23",
+      "title": "Renal Function (µmol/L SI Units) — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "KAVERI  DIAGNOSTIC   LABS   [SCANNED]\nSpecimen: Serum   |   Report Date: 2026-07-23\nTEST   |   RESULT   |   REF RANGE\n\nCreatinine   |   142  µmol/L   |   60 - 110\nUrea\n  9.8  mmol/L   |   2.5 - 7.1\nUric Acid   |   465  µmol/L   |   200 - 420\nSodium\n  141  mmol/L   |   136 - 145\nPotassium   |   4.9  mmol/L   |   3.5 - 5.1\n\n--- scanned page end ---",
+      "groundTruth": [
+        {
+          "name": "Creatinine",
+          "value": 142,
+          "unit": "µmol/L",
+          "refMin": 60,
+          "refMax": 110,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Urea",
+          "value": 9.8,
+          "unit": "mmol/L",
+          "refMin": 2.5,
+          "refMax": 7.1,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Uric Acid",
+          "value": 465,
+          "unit": "µmol/L",
+          "refMin": 200,
+          "refMax": 420,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Sodium",
+          "value": 141,
+          "unit": "mmol/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Potassium",
+          "value": 4.9,
+          "unit": "mmol/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-24",
+      "title": "Liver Function (umol/L & IU/L) — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "SOUTHERN  CARE  CLINICAL  LAB\nLFT  BI0CHEMISTRY   |   2026-07-29\nAnalyte       Result         Range\n\n| ALT  :  68 U/L   (7 - 56) |\nAST    52  IU/L    10 - 40\nALP\n   112   U/L    Ref: 44 - 147\n| Total Bilirubin  :  28 umol/L   (3 - 21) |\nDirect Bilirubin    6.5  umol/L    0 - 7\nAlbumin\n   33   g/L    Ref: 35 - 50\n\nEnd Report",
+      "groundTruth": [
+        {
+          "name": "ALT",
+          "value": 68,
+          "unit": "U/L",
+          "refMin": 7,
+          "refMax": 56,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "AST",
+          "value": 52,
+          "unit": "IU/L",
+          "refMin": 10,
+          "refMax": 40,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "ALP",
+          "value": 112,
+          "unit": "U/L",
+          "refMin": 44,
+          "refMax": 147,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Total Bilirubin",
+          "value": 28,
+          "unit": "umol/L",
+          "refMin": 3,
+          "refMax": 21,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Direct Bilirubin",
+          "value": 6.5,
+          "unit": "umol/L",
+          "refMin": 0,
+          "refMax": 7,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Albumin",
+          "value": 33,
+          "unit": "g/L",
+          "refMin": 35,
+          "refMax": 50,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-25",
+      "title": "Thyroid & Follow-up Panel — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "ORCHID   MEDICAL   SCAN   LAB\nDate: 2026-08-03   |   Fasting Venous Sample\n|  Test  |  Observed  |  Normal Range  |\n\n|  TSH   |  6.8  mIU/L  |  0.4 - 4  |\n|  Free T4   |  0.72  ng/dL  |  0.8 - 1.8  |\n|  Free T3   |  2.9  pg/mL  |  2.3 - 4.2  |\n|  Hemoglobin   |  13.8  g/dL  |  12.5 - 16.5  |\n|  HbA1c   |  5.4  %  |  < 5.7  |\n\n| End of Document |",
+      "groundTruth": [
+        {
+          "name": "TSH",
+          "value": 6.8,
+          "unit": "mIU/L",
+          "refMin": 0.4,
+          "refMax": 4,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Free T4",
+          "value": 0.72,
+          "unit": "ng/dL",
+          "refMin": 0.8,
+          "refMax": 1.8,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Free T3",
+          "value": 2.9,
+          "unit": "pg/mL",
+          "refMin": 2.3,
+          "refMax": 4.2,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Hemoglobin",
+          "value": 13.8,
+          "unit": "g/dL",
+          "refMin": 12.5,
+          "refMax": 16.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "HbA1c",
+          "value": 5.4,
+          "unit": "%",
+          "refMin": null,
+          "refMax": 5.7,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-26",
+      "title": "Lipid & Glucose SI Scan — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "BRIDGEWAY   LABS   -   SCAN COPY\nDate: 2026-08-09\tPanel: Cardiometabolic\nTest Name\t\tResult\t\tRef Range\n\nTotal Cholesterol\t\t4.6   mmol/L\t\tRef: < 5.2\nLDL Cholesterol\t\t2.4   mmol/L\t\tRef: < 2.6\nHDL Cholesterol\t\t1.35   mmol/L\t\tRef: > 1\nTriglycerides\t\t1.2   mmol/L\t\tRef: < 1.7\nFasting Glucose\t\t5.1   mmol/L\t\tRef: 3.9 - 5.5\n\nVerified copy",
+      "groundTruth": [
+        {
+          "name": "Total Cholesterol",
+          "value": 4.6,
+          "unit": "mmol/L",
+          "refMin": null,
+          "refMax": 5.2,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "LDL Cholesterol",
+          "value": 2.4,
+          "unit": "mmol/L",
+          "refMin": null,
+          "refMax": 2.6,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "HDL Cholesterol",
+          "value": 1.35,
+          "unit": "mmol/L",
+          "refMin": 1,
+          "refMax": null,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Triglycerides",
+          "value": 1.2,
+          "unit": "mmol/L",
+          "refMin": null,
+          "refMax": 1.7,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Fasting Glucose",
+          "value": 5.1,
+          "unit": "mmol/L",
+          "refMin": 3.9,
+          "refMax": 5.5,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-27",
+      "title": "Iron & Vitamin Scan (ng/mL & pg/mL) — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "SUNLIT   PATHOLOGY   (OCR)\nSpecimen: Serum/EDTA   |   2026-08-14\nTest   |   Value   |   Range\n\nFerritin   |   18  ng/mL   |   30 - 300\nSerum Iron\n  9.2  µmol/L   |   10.7 - 30.4\nVitamin D   |   22  ng/mL   |   30 - 100\nVitamin B12\n  410  pg/mL   |   200 - 900\nHemoglobin   |   11.4  g/dL   |   12 - 16\n\nEnd of Scan",
+      "groundTruth": [
+        {
+          "name": "Ferritin",
+          "value": 18,
+          "unit": "ng/mL",
+          "refMin": 30,
+          "refMax": 300,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Serum Iron",
+          "value": 9.2,
+          "unit": "µmol/L",
+          "refMin": 10.7,
+          "refMax": 30.4,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Vitamin D",
+          "value": 22,
+          "unit": "ng/mL",
+          "refMin": 30,
+          "refMax": 100,
+          "expectedStatus": "low"
+        },
+        {
+          "name": "Vitamin B12",
+          "value": 410,
+          "unit": "pg/mL",
+          "refMin": 200,
+          "refMax": 900,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Hemoglobin",
+          "value": 11.4,
+          "unit": "g/dL",
+          "refMin": 12,
+          "refMax": 16,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-28",
+      "title": "Outpatient Diabetes & Renal Scan — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "VALLEY   HEALTH   DIAGNOSTICS\nFollow-up   Report   |   2026-08-21\nTest Name           Value           Ref\n\n| Fasting Glucose  :  134 mg/dL   (70 - 99) |\nPostprandial Glucose    182  mg/dL    70 - 140\nHbA1c\n   6.9   %    Ref: < 5.7\n| Creatinine  :  1.1 mg/dL   (0.7 - 1.3) |\neGFR    78  mL/min    > 60\n\nEnd of Summary",
+      "groundTruth": [
+        {
+          "name": "Fasting Glucose",
+          "value": 134,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 99,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Postprandial Glucose",
+          "value": 182,
+          "unit": "mg/dL",
+          "refMin": 70,
+          "refMax": 140,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "HbA1c",
+          "value": 6.9,
+          "unit": "%",
+          "refMin": null,
+          "refMax": 5.7,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Creatinine",
+          "value": 1.1,
+          "unit": "mg/dL",
+          "refMin": 0.7,
+          "refMax": 1.3,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "eGFR",
+          "value": 78,
+          "unit": "mL/min",
+          "refMin": 60,
+          "refMax": null,
+          "expectedStatus": "normal"
+        }
+      ]
+    },
+    {
+      "id": "RPT-29",
+      "title": "Electrolytes Urgent Scan (Critical Low K+) — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "EASTPORT   CLINICAL   LAB   SCAN\nElectrolyte  Panel\t\t2026-08-27\nTest\t\tResult\t\tReference\n\nSodium\t\t137   mmol/L\t\tRef: 136 - 145\nPotassium\t\t2.3   mmol/L\t\tRef: 3.5 - 5.1 [Critical < 2.5 or > 6.5]\nChloride\t\t99   mmol/L\t\tRef: 98 - 107\nCalcium\t\t8.9   mg/dL\t\tRef: 8.5 - 10.5\nMagnesium\t\t1.5   mg/dL\t\tRef: 1.7 - 2.4\n\nCritical range verified by scan",
+      "groundTruth": [
+        {
+          "name": "Sodium",
+          "value": 137,
+          "unit": "mmol/L",
+          "refMin": 136,
+          "refMax": 145,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Potassium",
+          "value": 2.3,
+          "unit": "mmol/L",
+          "refMin": 3.5,
+          "refMax": 5.1,
+          "expectedStatus": "critical",
+          "criticalLow": 2.5,
+          "criticalHigh": 6.5
+        },
+        {
+          "name": "Chloride",
+          "value": 99,
+          "unit": "mmol/L",
+          "refMin": 98,
+          "refMax": 107,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Calcium",
+          "value": 8.9,
+          "unit": "mg/dL",
+          "refMin": 8.5,
+          "refMax": 10.5,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "Magnesium",
+          "value": 1.5,
+          "unit": "mg/dL",
+          "refMin": 1.7,
+          "refMax": 2.4,
+          "expectedStatus": "low"
+        }
+      ]
+    },
+    {
+      "id": "RPT-30",
+      "title": "Liver & Inflammation Scan — Scanned OCR",
+      "sourceType": "scanned_ocr",
+      "text": "HARBORVIEW   DIAGNOSTICS   [OCR]\nReport Date: 2026-09-02   |   Serum\n|  Test  |  Result  |  Reference  |\n\n|  ALT   |  41  IU/L  |  7 - 56  |\n|  AST   |  49  IU/L  |  10 - 40  |\n|  GGT   |  66  U/L  |  9 - 48  |\n|  Total Bilirubin   |  0.9  mg/dL  |  0.2 - 1.2  |\n|  hs-CRP   |  1.8  mg/L  |  < 3  |\n\n| End of Report |",
+      "groundTruth": [
+        {
+          "name": "ALT",
+          "value": 41,
+          "unit": "IU/L",
+          "refMin": 7,
+          "refMax": 56,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "AST",
+          "value": 49,
+          "unit": "IU/L",
+          "refMin": 10,
+          "refMax": 40,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "GGT",
+          "value": 66,
+          "unit": "U/L",
+          "refMin": 9,
+          "refMax": 48,
+          "expectedStatus": "high"
+        },
+        {
+          "name": "Total Bilirubin",
+          "value": 0.9,
+          "unit": "mg/dL",
+          "refMin": 0.2,
+          "refMax": 1.2,
+          "expectedStatus": "normal"
+        },
+        {
+          "name": "hs-CRP",
+          "value": 1.8,
+          "unit": "mg/L",
+          "refMin": null,
+          "refMax": 3,
+          "expectedStatus": "normal"
+        }
+      ]
+    }
+  ]
+}

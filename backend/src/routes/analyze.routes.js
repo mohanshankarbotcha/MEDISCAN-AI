@@ -12,6 +12,13 @@ import * as analyzeController from '../controllers/analyze.controller.js';
 import { analysisLimiter, generalLimiter } from '../middleware/rateLimiter.middleware.js';
 import { validateFileId } from '../middleware/security.middleware.js';
 import { createAuditLogger } from '../middleware/audit.middleware.js';
+import {
+  MAX_UPLOAD_BYTES,
+  ALLOWED_EXTENSIONS,
+  strictMulterFileFilter,
+  validateUploadedFileMiddleware,
+  handleUploadError,
+} from '../middleware/upload.middleware.js';
 
 const router = express.Router();
 
@@ -28,30 +35,24 @@ const storage = multer.diskStorage({
     cb(null, getUploadDir());
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.txt';
-    cb(null, `${uuidv4()}${ext}`);
+    const rawExt = path.extname(path.basename(file.originalname || '')).toLowerCase();
+    const safeExt = ALLOWED_EXTENSIONS.has(rawExt) ? rawExt : '.txt';
+    cb(null, `${uuidv4()}${safeExt}`);
   }
 });
 
 const upload = multer({
   storage,
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf', 'text/plain'];
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      const err = new Error('Only PNG, JPG, WEBP, PDF, and TXT files are accepted');
-      err.statusCode = 415;
-      err.code = 'UNSUPPORTED_TYPE';
-      cb(err, false);
-    }
-  },
-  limits: { fileSize: 40 * 1024 * 1024 }
+  fileFilter: strictMulterFileFilter,
+  limits: { fileSize: MAX_UPLOAD_BYTES }
 });
 
 const optionalUpload = (req, res, next) => {
   if (req.is('multipart/form-data')) {
-    return upload.single('file')(req, res, next);
+    return upload.single('file')(req, res, (err) => {
+      if (err) return handleUploadError(err, req, res, next);
+      return validateUploadedFileMiddleware(req, res, next);
+    });
   }
   return next();
 };

@@ -17,6 +17,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { AnalysisResponse, ChatMessage } from '@/lib/api/mediscan';
+import { getChatMessages, saveChatMessage } from '@/lib/reportStore';
 import { useGeminiVoice } from '@/hooks/useGeminiVoice';
 import { parseBiomarkers } from '@/lib/biomarkers';
 import {
@@ -26,6 +27,10 @@ import {
   resolveLanguageCode,
   type SupportedLanguageCode,
 } from '@/lib/config/languages';
+
+// Module-level deduplication set shared across inline + floating drawer instances
+// so simultaneous mounts never persist the same chat message twice to IndexedDB.
+const persistedMessageKeys = new Set<string>();
 
 export interface ReportGeminiChatProps {
   result: AnalysisResponse;
@@ -123,6 +128,7 @@ export function ReportGeminiChat({
   const prevMessageCountRef = useRef(messages.length);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [hydratedMessages, setHydratedMessages] = useState<ChatMessage[]>([]);
 
   const voiceModeRef = useRef(voiceMode);
   const isStreamingRef = useRef(isStreaming);
@@ -130,6 +136,9 @@ export function ReportGeminiChat({
   const pendingAutoSpeakRef = useRef(false);
   const lastSpokenMessageIdRef = useRef<string | null>(null);
   const sendWithVoiceRef = useRef<(finalText: string) => void>(() => {});
+  const hydrationSeqRef = useRef(0);
+  const hydratedReportIdRef = useRef<string | null>(null);
+  const activeReportIdRef = useRef<string>('');
 
   voiceModeRef.current = voiceMode;
   isStreamingRef.current = isStreaming;
@@ -152,6 +161,128 @@ export function ReportGeminiChat({
   const resolvedLang = resolveLanguageCode(activeLanguage ?? result.language);
   const langConfig = resolveLanguage(resolvedLang);
   const labels = getUiLabels(resolvedLang);
+  const reportId = typeof result.fileId === 'string' ? result.fileId.trim() : '';
+  activeReportIdRef.current = reportId;
+
+  // Hydrate persisted chat history from Dexie when the active reportId changes
+  useEffect(() => {
+    const seq = ++hydrationSeqRef.current;
+
+    if (!reportId) {
+      hydratedReportIdRef.current = null;
+      setHydratedMessages([]);
+      return;
+    }
+
+    if (hydratedReportIdRef.current !== reportId) {
+      hydratedReportIdRef.current = reportId;
+      setHydratedMessages([]);
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const stored = await getChatMessages(reportId);
+        if (
+          cancelled ||
+          hydrationSeqRef.current !== seq ||
+          activeReportIdRef.current !== reportId
+        ) {
+          return;
+        }
+        const mapped: ChatMessage[] = stored.map((msg, idx) => ({
+          id: `stored-${msg.id ?? `${msg.createdAt}-${idx}`}`,
+          role: msg.role,
+          content: msg.content,
+        }));
+        setHydratedMessages(mapped);
+      } catch {
+        // Non-blocking: IndexedDB read failures must never break chat UI
+        if (
+          !cancelled &&
+          hydrationSeqRef.current === seq &&
+          activeReportIdRef.current === reportId
+        ) {
+          setHydratedMessages([]);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reportId]);
+
+  // Combine hydrated Dexie history with live parent messages via suffix-prefix overlap merge
+  // so neither inline+drawer mounts nor mid-session drawer opens duplicate messages.
+  const displayMessages = useMemo(() => {
+    if (hydratedMessages.length === 0) return messages;
+    if (messages.length === 0) return hydratedMessages;
+
+    // If the parent already passed hydrated messages with stored-* IDs, use parent directly
+    if (messages.some((m) => m.id.startsWith('stored-'))) {
+      return messages;
+    }
+
+    const maxOverlap = Math.min(hydratedMessages.length, messages.length);
+    let overlap = 0;
+    for (let k = maxOverlap; k >= 1; k -= 1) {
+      let matches = true;
+      for (let i = 0; i < k; i += 1) {
+        const h = hydratedMessages[hydratedMessages.length - k + i];
+        const m = messages[i];
+        if (!h || !m || h.role !== m.role || h.content.trim() !== m.content.trim()) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) {
+        overlap = k;
+        break;
+      }
+    }
+
+    return overlap > 0
+      ? [...hydratedMessages, ...messages.slice(overlap)]
+      : [...hydratedMessages, ...messages];
+  }, [hydratedMessages, messages]);
+
+  // Persist new user sends and completed assistant SSE streams to Dexie (deduped across inline + drawer)
+  useEffect(() => {
+    if (!reportId || messages.length === 0) return;
+
+    const currentReportId = reportId;
+    const currentLang = resolvedLang;
+
+    for (let idx = 0; idx < messages.length; idx += 1) {
+      const msg = messages[idx];
+      if (!msg || !msg.id || msg.id.startsWith('stored-')) continue;
+
+      const trimmedContent = msg.content.trim();
+      if (!trimmedContent) continue;
+
+      const isLast = idx === messages.length - 1;
+      if (msg.role === 'assistant') {
+        // Wait until SSE stream completes with non-empty content and no error on this turn
+        if (isLast && (isStreaming || Boolean(error))) continue;
+      }
+
+      const persistKey = `${currentReportId}::${msg.id}`;
+      if (persistedMessageKeys.has(persistKey)) continue;
+
+      persistedMessageKeys.add(persistKey);
+      void saveChatMessage({
+        reportId: currentReportId,
+        role: msg.role,
+        content: msg.content,
+        language: currentLang,
+      }).catch(() => {
+        // Allow retry on transient write failure without disrupting chat UX
+        persistedMessageKeys.delete(persistKey);
+      });
+    }
+  }, [messages, isStreaming, error, reportId, resolvedLang]);
 
   const prevVoiceContextRef = useRef({ lang: resolvedLang, fileId: result.fileId });
   useEffect(() => {
@@ -248,10 +379,10 @@ export function ReportGeminiChat({
 
   // Auto-collapse starter suggestions whenever chat transitions to active messages
   useEffect(() => {
-    if (messages.length > 0) {
+    if (displayMessages.length > 0) {
       setShowSuggestions(false);
     }
-  }, [messages.length]);
+  }, [displayMessages.length]);
 
   // Track whether user scrolled up manually so streaming doesn't trap upward scroll
   const handleTranscriptScroll = () => {
@@ -264,20 +395,20 @@ export function ReportGeminiChat({
 
   // Smart auto-scroll on new messages and streaming token updates
   useEffect(() => {
-    const countChanged = messages.length !== prevMessageCountRef.current;
-    prevMessageCountRef.current = messages.length;
+    const countChanged = displayMessages.length !== prevMessageCountRef.current;
+    prevMessageCountRef.current = displayMessages.length;
 
     if (countChanged) {
       isUserNearBottomRef.current = true;
     }
 
-    if (messages.length > 0 && isUserNearBottomRef.current) {
+    if (displayMessages.length > 0 && isUserNearBottomRef.current) {
       bottomAnchorRef.current?.scrollIntoView({
         behavior: isStreaming ? 'auto' : 'smooth',
         block: 'end',
       });
     }
-  }, [messages, isStreaming]);
+  }, [displayMessages, isStreaming]);
 
   const sendAndCollapse = (text?: string, voiceOverride?: boolean) => {
     if (isListening) {
@@ -376,7 +507,7 @@ export function ReportGeminiChat({
       : 'border-[#16a34a]/30 bg-[#16a34a]/10 text-[#16a34a]';
 
   const isDrawer = mode === 'drawer';
-  const hasMessages = messages.length > 0;
+  const hasMessages = displayMessages.length > 0;
 
   return (
     <div
@@ -427,6 +558,7 @@ export function ReportGeminiChat({
                   stopListening();
                   stopSpeaking();
                   setShowSuggestions(false);
+                  setHydratedMessages([]);
                   onClearChat();
                 }}
                 disabled={isStreaming}
@@ -546,9 +678,9 @@ export function ReportGeminiChat({
           </div>
         ) : (
           <>
-            {messages.map((msg, idx) => {
+            {displayMessages.map((msg, idx) => {
               const isUser = msg.role === 'user';
-              const isLastAssistant = !isUser && idx === messages.length - 1;
+              const isLastAssistant = !isUser && idx === displayMessages.length - 1;
               const showStreamingCursor = isLastAssistant && isStreaming;
               const canPlayAudio = !isUser && msg.content.trim().length > 0 && !showStreamingCursor;
               const isThisSynthesizing = activeKey === msg.id && isSynthesizing;

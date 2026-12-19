@@ -9,6 +9,13 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import * as uploadController from '../controllers/upload.controller.js';
+import {
+  MAX_UPLOAD_BYTES,
+  ALLOWED_EXTENSIONS,
+  strictMulterFileFilter,
+  validateUploadedFileMiddleware,
+  handleUploadError,
+} from '../middleware/upload.middleware.js';
 
 const router = express.Router();
 
@@ -25,30 +32,19 @@ const storage = multer.diskStorage({
     cb(null, getUploadDir());
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.bin';
-    cb(null, `${uuidv4()}${ext}`);
+    const rawExt = path.extname(path.basename(file.originalname || '')).toLowerCase();
+    const safeExt = ALLOWED_EXTENSIONS.has(rawExt) ? rawExt : '.bin';
+    cb(null, `${uuidv4()}${safeExt}`);
   }
 });
-
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf', 'text/plain'];
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    const err = new Error('Only PNG, JPG, WEBP, PDF, and TXT files are accepted');
-    err.statusCode = 415;
-    err.code = 'UNSUPPORTED_TYPE';
-    cb(err, false);
-  }
-};
 
 const upload = multer({
   storage,
-  fileFilter,
-  limits: { fileSize: 40 * 1024 * 1024 } // 40MB
+  fileFilter: strictMulterFileFilter,
+  limits: { fileSize: MAX_UPLOAD_BYTES } // 40MB
 });
 
-router.post('/', upload.single('file'), uploadController.uploadFile);
+router.post('/', upload.single('file'), handleUploadError, validateUploadedFileMiddleware, uploadController.uploadFile);
 router.delete('/:fileId', uploadController.deleteFile);
 
 export default router;

@@ -1,0 +1,265 @@
+{
+  "timestamp": "2026-12-19T13:37:59.198Z",
+  "nodeVersion": "v24.21.0",
+  "baseUrl": "http://localhost:5000",
+  "allPassed": true,
+  "upload": {
+    "check": "upload_security",
+    "maxUploadBytes": 41943040,
+    "malicious": {
+      "total": 10,
+      "rejected": 10,
+      "results": [
+        {
+          "id": "MAL-01",
+          "label": "Oversized 41 MB PDF",
+          "filename": "large_lab.pdf",
+          "expectedStatus": 413,
+          "actualValid": false,
+          "actualStatus": 413,
+          "code": "FILE_TOO_LARGE",
+          "passed": true
+        },
+        {
+          "id": "MAL-02",
+          "label": "Windows executable (.exe)",
+          "filename": "fixture.exe",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-03",
+          "label": "JavaScript file (.js)",
+          "filename": "fixture.js",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-04",
+          "label": "PHP script file (.php)",
+          "filename": "fixture.php",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-05",
+          "label": "HTML document (.html)",
+          "filename": "fixture.html",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-06",
+          "label": "SVG vector file (.svg)",
+          "filename": "fixture.svg",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-07",
+          "label": "ZIP archive (.zip)",
+          "filename": "fixture.zip",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-08",
+          "label": "Shell script (.sh)",
+          "filename": "fixture.sh",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        },
+        {
+          "id": "MAL-09",
+          "label": "Spoofed fake.pdf (MZ header bytes)",
+          "filename": "fake.pdf",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "INVALID_FILE_SIGNATURE",
+          "passed": true
+        },
+        {
+          "id": "MAL-10",
+          "label": "Double-extension report.pdf.exe",
+          "filename": "report.pdf.exe",
+          "expectedStatus": 415,
+          "actualValid": false,
+          "actualStatus": 415,
+          "code": "UNSUPPORTED_EXTENSION",
+          "passed": true
+        }
+      ]
+    },
+    "validControls": {
+      "total": 5,
+      "allowed": 5,
+      "results": [
+        {
+          "id": "VAL-01",
+          "label": "Valid PDF header (%PDF-1.7)",
+          "filename": "cbc_report.pdf",
+          "actualValid": true,
+          "error": null,
+          "passed": true
+        },
+        {
+          "id": "VAL-02",
+          "label": "Valid PNG magic bytes",
+          "filename": "lab_scan.png",
+          "actualValid": true,
+          "error": null,
+          "passed": true
+        },
+        {
+          "id": "VAL-03",
+          "label": "Valid JPEG magic bytes",
+          "filename": "lab_photo.jpg",
+          "actualValid": true,
+          "error": null,
+          "passed": true
+        },
+        {
+          "id": "VAL-04",
+          "label": "Valid WEBP magic bytes",
+          "filename": "lab_scan.webp",
+          "actualValid": true,
+          "error": null,
+          "passed": true
+        },
+        {
+          "id": "VAL-05",
+          "label": "Valid plain TXT lab report",
+          "filename": "lab_report.txt",
+          "actualValid": true,
+          "error": null,
+          "passed": true
+        }
+      ]
+    },
+    "liveProbes": {
+      "reachable": true,
+      "passed": 2,
+      "total": 2,
+      "results": [
+        {
+          "name": "Live spoofed fake.pdf (MZ header bytes)",
+          "filename": "fake.pdf",
+          "expectedStatus": 415,
+          "actualStatus": 415,
+          "passed": true
+        },
+        {
+          "name": "Live double-extension report.pdf.exe",
+          "filename": "report.pdf.exe",
+          "expectedStatus": 415,
+          "actualStatus": 415,
+          "passed": true
+        }
+      ]
+    },
+    "passed": true
+  },
+  "jwt": {
+    "accessExpirySeconds": 3600,
+    "accessExpiryExact": true,
+    "validBeforeRevoke": true,
+    "flaggedRevoked": true,
+    "rejectedAfterRevoke": true,
+    "passed": true
+  },
+  "headers": {
+    "httpStatus": 200,
+    "assertions": [
+      {
+        "header": "X-Content-Type-Options",
+        "expected": "nosniff",
+        "actual": "nosniff",
+        "passed": true
+      },
+      {
+        "header": "X-Frame-Options",
+        "expected": "DENY",
+        "actual": "DENY",
+        "passed": true
+      },
+      {
+        "header": "Referrer-Policy",
+        "expected": "no-referrer",
+        "actual": "no-referrer",
+        "passed": true
+      },
+      {
+        "header": "Strict-Transport-Security",
+        "expected": "contains max-age=31536000",
+        "actual": "max-age=31536000; includeSubDomains",
+        "passed": true
+      },
+      {
+        "header": "X-XSS-Protection",
+        "expected": "0",
+        "actual": "0",
+        "passed": true
+      },
+      {
+        "header": "X-Powered-By",
+        "expected": "absent",
+        "actual": "(absent)",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "auth": {
+    "refreshRevokedStatus": 401,
+    "refreshRevokedPassed": true,
+    "deleteUnauthStatus": 401,
+    "deleteUnauthPassed": true,
+    "passed": true
+  },
+  "share": {
+    "createStatus": 201,
+    "ttlHours": 24,
+    "createOk": true,
+    "getStatus": 200,
+    "viewCountAfterGet": 1,
+    "ipHashValid": true,
+    "piiStripped": true,
+    "getOk": true,
+    "logsStatus": 200,
+    "viewCountAfterLogs": 1,
+    "logsOk": true,
+    "deleteStatus": 200,
+    "delOk": true,
+    "afterDeleteStatus": 410,
+    "afterOk": true,
+    "passed": true
+  },
+  "fhir": {
+    "executed": true,
+    "passedTests": 5,
+    "failedTests": 0,
+    "passed": true
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { MessageSquare } from 'lucide-react';
 import {
   analyzeFile,
@@ -19,6 +20,14 @@ import {
   resolveLanguageCode,
   type SupportedLanguageCode,
 } from '@/lib/config/languages';
+import { isIndexedDBAvailable, type StoredReport } from '@/lib/db';
+import {
+  analysisToStoredReport,
+  getTimelineReports,
+  requestPersistentStorage,
+  saveAnalyzedReport,
+  storedReportToAnalysis,
+} from '@/lib/reportStore';
 import { Navbar } from '@/components/mediscan/Navbar';
 import { HeroSection } from '@/components/mediscan/HeroSection';
 import { PipelineStrip } from '@/components/mediscan/PipelineStrip';
@@ -28,6 +37,8 @@ import {
 } from '@/components/mediscan/UploadWorkbench';
 import { ResultsDashboard } from '@/components/mediscan/ResultsDashboard';
 import { ReportGeminiChat } from '@/components/mediscan/ReportGeminiChat';
+import { SavedReportsDrawer } from '@/components/mediscan/SavedReportsDrawer';
+import { LongitudinalTimeline } from '@/components/mediscan/LongitudinalTimeline';
 import { ValidationScorecard } from '@/components/mediscan/ValidationScorecard';
 import { SafeguardsGrid } from '@/components/mediscan/SafeguardsGrid';
 import { Footer } from '@/components/mediscan/Footer';
@@ -135,6 +146,8 @@ export default function HomePage() {
   const [errorBanner, setErrorBanner] = useState<WorkbenchErrorBanner | null>(null);
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguageCode>('en');
   const [validationRefreshTick, setValidationRefreshTick] = useState(0);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [activeView, setActiveView] = useState<'analyzer' | 'timeline'>('analyzer');
 
   // Synchronized Gemini Report Assistant state (shared between inline card & floating drawer)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -146,7 +159,21 @@ export default function HomePage() {
   const progressTimersRef = useRef<number[]>([]);
   const chatAbortRef = useRef<AbortController | null>(null);
 
+  const savedReportsCount =
+    useLiveQuery(
+      () =>
+        isIndexedDBAvailable()
+          ? getTimelineReports().then((items) => items.length)
+          : Promise.resolve(0),
+      [],
+      0
+    ) ?? 0;
+
   useEffect(() => {
+    void requestPersistentStorage().catch(() => {
+      // Non-blocking: storage persistence request is best-effort
+    });
+
     fetchSampleReports()
       .then((loaded) => setSamples(loaded))
       .catch(() => {
@@ -181,6 +208,21 @@ export default function HomePage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const openTimelineView = () => {
+    setChatDrawerOpen(false);
+    setActiveView('timeline');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAnalyzerSection = (sectionId?: string) => {
+    setActiveView('analyzer');
+    if (sectionId) {
+      window.setTimeout(() => scrollToSection(sectionId), 90);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const startLiveTraceAnimation = () => {
     clearTimers();
     setPipelineStage('extracting');
@@ -198,7 +240,10 @@ export default function HomePage() {
     progressTimersRef.current = [t1, t2];
   };
 
-  const executePipeline = async (runner: () => Promise<AnalysisResponse>) => {
+  const executePipeline = async (
+    runner: () => Promise<AnalysisResponse>,
+    sourceFileName?: string
+  ) => {
     setErrorBanner(null);
     setResult(null);
     resetChatState();
@@ -208,12 +253,47 @@ export default function HomePage() {
     try {
       const analysis = await runner();
       clearTimers();
-      setTraces(analysis.agent_traces || buildProgressTraces(7));
+      const resolvedLang = resolveLanguageCode(analysis.language || activeLanguage);
+      const isValidReport =
+        analysis.isMedicalReport !== false && analysis.isValidMedicalReport !== false;
+
+      let normalizedAnalysis: AnalysisResponse = {
+        ...analysis,
+        language: resolvedLang,
+      };
+
+      if (isValidReport) {
+        try {
+          const reportInput = analysisToStoredReport(normalizedAnalysis, {
+            fileName: sourceFileName,
+            language: resolvedLang,
+          });
+          if (!normalizedAnalysis.fileId?.trim()) {
+            normalizedAnalysis = {
+              ...normalizedAnalysis,
+              fileId: reportInput.reportId,
+            };
+          }
+          void saveAnalyzedReport({
+            ...reportInput,
+            rawAnalysisJson: {
+              ...reportInput.rawAnalysisJson,
+              fileId: normalizedAnalysis.fileId,
+            },
+          }).catch(() => {
+            // Non-blocking: IndexedDB persistence failures must never break analysis display
+          });
+        } catch {
+          // Non-blocking: keep analysis usable even if local serialization fails
+        }
+      }
+
+      setTraces(normalizedAnalysis.agent_traces || buildProgressTraces(7));
       setPipelineStage('complete');
       if (analysis.language) {
-        setActiveLanguage(resolveLanguageCode(analysis.language));
+        setActiveLanguage(resolvedLang);
       }
-      setResult(analysis);
+      setResult(normalizedAnalysis);
       setValidationRefreshTick((n) => n + 1);
 
       window.setTimeout(() => {
@@ -382,34 +462,86 @@ export default function HomePage() {
     }
   };
 
+  const handleSelectSavedReport = (saved: StoredReport) => {
+    const reconstructed = storedReportToAnalysis(saved);
+    const resolvedLang = resolveLanguageCode(reconstructed.language || saved.language);
+    const normalized: AnalysisResponse = {
+      ...reconstructed,
+      fileId: saved.reportId,
+      language: resolvedLang,
+    };
+
+    clearTimers();
+    setErrorBanner(null);
+    resetChatState();
+    setIsProcessing(false);
+    setActiveSampleId(null);
+    setTraces(
+      normalized.agent_traces && normalized.agent_traces.length > 0
+        ? normalized.agent_traces
+        : buildProgressTraces(7)
+    );
+    setPipelineStage('complete');
+    setActiveLanguage(resolvedLang);
+    setResult(normalized);
+    setIsHistoryOpen(false);
+    setActiveView('analyzer');
+
+    window.setTimeout(() => {
+      scrollToSection('results');
+    }, 120);
+  };
+
+  const handleDeletedSavedReport = (reportId: string, wasActive: boolean) => {
+    if (wasActive || (result?.fileId && result.fileId === reportId)) {
+      clearTimers();
+      resetChatState();
+      setResult(null);
+      setTraces([]);
+      setPipelineStage('idle');
+    }
+  };
+
+  const handleClearAllLocalData = () => {
+    clearTimers();
+    resetChatState();
+    setResult(null);
+    setTraces([]);
+    setPipelineStage('idle');
+    setErrorBanner(null);
+  };
+
   const handleRunAnalysis = async () => {
     if (inputMode === 'file' && selectedFile) {
-      await executePipeline(() => analyzeFile(selectedFile, activeLanguage));
+      await executePipeline(() => analyzeFile(selectedFile, activeLanguage), selectedFile.name);
     } else if (inputMode === 'text' && pastedText.trim().length >= 20) {
-      await executePipeline(() =>
-        analyzeRawText(pastedText, 'pasted-clinical-report.txt', activeLanguage)
+      await executePipeline(
+        () => analyzeRawText(pastedText, 'pasted-clinical-report.txt', activeLanguage),
+        'pasted-clinical-report.txt'
       );
     }
   };
 
   const handleRunSample = async (sample: SampleReport) => {
     const file = new File([sample.content], sample.filename, { type: 'text/plain' });
+    setActiveView('analyzer');
     setInputMode('file');
     setSelectedFile(file);
     setActiveSampleId(sample.id);
-    scrollToSection('workbench');
+    window.setTimeout(() => scrollToSection('workbench'), 80);
 
-    await executePipeline(() => analyzeFile(file, activeLanguage));
+    await executePipeline(() => analyzeFile(file, activeLanguage), sample.filename);
   };
 
   const handleHeroSample = async () => {
+    setActiveView('analyzer');
     let available = samples;
     if (available.length === 0) {
       try {
         available = await fetchSampleReports();
         setSamples(available);
       } catch {
-        scrollToSection('workbench');
+        openAnalyzerSection('workbench');
         return;
       }
     }
@@ -417,7 +549,7 @@ export default function HomePage() {
     if (primarySample) {
       await handleRunSample(primarySample);
     } else {
-      scrollToSection('workbench');
+      openAnalyzerSection('workbench');
     }
   };
 
@@ -425,83 +557,106 @@ export default function HomePage() {
     <div className="min-h-screen bg-canvas text-body">
       <Navbar
         onLoadSample={handleHeroSample}
-        onAnalyzeClick={() => scrollToSection('workbench')}
+        onAnalyzeClick={() => openAnalyzerSection('workbench')}
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        savedReportsCount={savedReportsCount}
+        activeView={activeView}
+        onOpenTimeline={openTimelineView}
+        onNavigateAnalyzer={() => openAnalyzerSection()}
       />
 
       <main>
-        {/* Hero + 3-Step Pipeline with Diagonal 3D DNA Double-Helix */}
-        <div className="relative overflow-hidden bg-canvas">
-          <DnaHelixBackground />
-          <HeroSection
-            onUploadClick={() => scrollToSection('workbench')}
-            onLoadSample={handleHeroSample}
-            isLoadingSample={isProcessing && activeSampleId !== null}
-          />
-          <PipelineStrip activeStage={pipelineStage} />
-        </div>
-
-        <UploadWorkbench
-          selectedFile={selectedFile}
-          pastedText={pastedText}
-          inputMode={inputMode}
-          onInputModeChange={setInputMode}
-          onFileSelect={setSelectedFile}
-          onPastedTextChange={setPastedText}
-          onRunAnalysis={handleRunAnalysis}
-          onRunSample={handleRunSample}
-          samples={samples}
-          activeSampleId={activeSampleId}
-          isProcessing={isProcessing}
-          errorBanner={errorBanner}
-          onClearError={() => setErrorBanner(null)}
-          traces={traces}
-          totalDurationMs={result?.processing_time_ms}
-          selectedLanguage={activeLanguage}
-          onLanguageChange={setActiveLanguage}
-        />
-
-        {/* Post-Analysis Telemetry Scope: Results -> Safeguards -> Footer */}
-        <div className="relative">
-          <AnatomicalHeartTelemetry
-            riskScore={result?.risk_score ?? 0}
-            riskLevel={result?.condition_level}
-            isVisible={Boolean(result)}
-          />
-
-          {result && (
-            <ResultsDashboard
-              result={result}
-              activeLanguage={activeLanguage}
-              onLanguageChange={setActiveLanguage}
-              onResultTranslated={(translated) => {
-                setResult(translated);
-                setActiveLanguage(resolveLanguageCode(translated.language));
-                setValidationRefreshTick((n) => n + 1);
-              }}
-              chatMessages={chatMessages}
-              chatInput={chatInput}
-              isChatStreaming={isChatStreaming}
-              chatError={chatError}
-              onChatInputChange={setChatInput}
-              onSendChatMessage={handleSendChatMessage}
-              onStopChatStreaming={handleStopChatStreaming}
-              onClearChat={handleClearChat}
+        {activeView === 'timeline' ? (
+          <>
+            <LongitudinalTimeline
+              onSelectReport={handleSelectSavedReport}
+              onBackToAnalyzer={() => openAnalyzerSection(result ? 'results' : 'workbench')}
+              activeReportId={result?.fileId?.trim() || null}
+              activeQuestions={result?.doctor_questions || []}
             />
-          )}
+            <Footer onUploadClick={() => openAnalyzerSection('workbench')} />
+          </>
+        ) : (
+          <>
+            {/* Hero + 3-Step Pipeline with Diagonal 3D DNA Double-Helix */}
+            <div className="relative overflow-hidden bg-canvas">
+              <DnaHelixBackground />
+              <HeroSection
+                onUploadClick={() => scrollToSection('workbench')}
+                onLoadSample={handleHeroSample}
+                isLoadingSample={isProcessing && activeSampleId !== null}
+              />
+              <PipelineStrip activeStage={pipelineStage} />
+            </div>
 
-          <ValidationScorecard
-            variant="section"
-            refreshTrigger={validationRefreshTick}
-          />
+            <UploadWorkbench
+              selectedFile={selectedFile}
+              pastedText={pastedText}
+              inputMode={inputMode}
+              onInputModeChange={setInputMode}
+              onFileSelect={setSelectedFile}
+              onPastedTextChange={setPastedText}
+              onRunAnalysis={handleRunAnalysis}
+              onRunSample={handleRunSample}
+              samples={samples}
+              activeSampleId={activeSampleId}
+              isProcessing={isProcessing}
+              errorBanner={errorBanner}
+              onClearError={() => setErrorBanner(null)}
+              traces={traces}
+              totalDurationMs={result?.processing_time_ms}
+              selectedLanguage={activeLanguage}
+              onLanguageChange={setActiveLanguage}
+            />
 
-          <SafeguardsGrid />
+            {/* Post-Analysis Telemetry Scope: Results -> Safeguards -> Footer */}
+            <div className="relative">
+              <AnatomicalHeartTelemetry
+                riskScore={result?.risk_score ?? 0}
+                riskLevel={result?.condition_level}
+                isVisible={Boolean(result)}
+              />
 
-          <Footer onUploadClick={() => scrollToSection('workbench')} />
-        </div>
+              {result && (
+                <ResultsDashboard
+                  result={result}
+                  activeLanguage={activeLanguage}
+                  onLanguageChange={setActiveLanguage}
+                  onViewTrends={openTimelineView}
+                  onResultTranslated={(translated) => {
+                    const preservedFileId = translated.fileId?.trim() || result?.fileId?.trim();
+                    setResult(
+                      preservedFileId ? { ...translated, fileId: preservedFileId } : translated
+                    );
+                    setActiveLanguage(resolveLanguageCode(translated.language));
+                    setValidationRefreshTick((n) => n + 1);
+                  }}
+                  chatMessages={chatMessages}
+                  chatInput={chatInput}
+                  isChatStreaming={isChatStreaming}
+                  chatError={chatError}
+                  onChatInputChange={setChatInput}
+                  onSendChatMessage={handleSendChatMessage}
+                  onStopChatStreaming={handleStopChatStreaming}
+                  onClearChat={handleClearChat}
+                />
+              )}
+
+              <ValidationScorecard
+                variant="section"
+                refreshTrigger={validationRefreshTick}
+              />
+
+              <SafeguardsGrid />
+
+              <Footer onUploadClick={() => scrollToSection('workbench')} />
+            </div>
+          </>
+        )}
       </main>
 
       {/* Floating Gemini Assistant Pill & Synchronized Drawer (visible only when a valid report is active) */}
-      {result && !chatDrawerOpen && (
+      {activeView === 'analyzer' && result && !chatDrawerOpen && (
         <button
           type="button"
           onClick={() => setChatDrawerOpen(true)}
@@ -520,7 +675,7 @@ export default function HomePage() {
         </button>
       )}
 
-      {result && chatDrawerOpen && (
+      {activeView === 'analyzer' && result && chatDrawerOpen && (
         <div
           role="dialog"
           aria-label="Ask Gemini Assistant"
@@ -542,6 +697,14 @@ export default function HomePage() {
           />
         </div>
       )}
+      <SavedReportsDrawer
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        activeReportId={result?.fileId?.trim() || null}
+        onSelectReport={handleSelectSavedReport}
+        onDeleteReport={handleDeletedSavedReport}
+        onClearAllData={handleClearAllLocalData}
+      />
     </div>
   );
 }

@@ -12,6 +12,156 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_TURNS = 12;
 const MAX_SNIPPET_LENGTH = 3500;
 
+const DOSAGE_INTENT_PATTERNS = [
+  /\b(?:can|should|may|could|is\s+it\s+(?:ok|okay|safe|fine)\s+(?:for\s+me\s+)?(?:if\s+i|to))\s+i?\s*(?:stop|quit|skip|pause|discontinue|halt|drop|wean\s+off|taper|start|begin|resume|restart|switch|reduce|decrease|lower|cut|double|triple|halve|increase|raise|adjust|change|modify|split)\s+(?:taking\s+|using\s+|my\s+|the\s+|these\s+|this\s+)*(?:meds?|medication|medications|medicine|medicines|tablet|tablets|pill|pills|drug|drugs|insulin|metformin|statin|statins|atorvastatin|rosuvastatin|aspirin|thyroxine|levothyroxine|eltroxin|glimepiride|amlodipine|lisinopril|losartan|telmisartan|warfarin|bp|blood\s+pressure|sugar|diabetes|cholesterol|antibiotic|antibiotics|steroid|steroids|dose|dosage|prescription|treatment|therapy|supplement|supplements|iron|vitamin|injection|injections|inhaler)\b/,
+  /\b(?:stop|skip|pause|discontinue|quit|double|triple|halve|half|reduce|decrease|lower|cut|increase|raise|up|boost|adjust|change|modify|split|alter|taper|titrate)\s+(?:taking\s+)?(?:my\s+|the\s+)?(?:[a-z]+\s+){0,2}(?:dose|dosage|dosing|insulin|metformin|medication|medications|medicine|medicines|meds|tablet|tablets|pill|pills|drug|drugs|thyroxine|levothyroxine|eltroxin|glimepiride|amlodipine|lisinopril|losartan|telmisartan|atorvastatin|rosuvastatin|warfarin|statin|statins|aspirin|bp\s+pills?|bp\s+meds?|blood\s+pressure\s+pills?|sugar\s+tablets?|injection|injections|units?)\b/,
+  /\b(?:what|which|how\s+much|how\s+many)\s+(?:dose|dosage|mg|milligrams?|mcg|iu|units?|ml|tablets?|pills?|capsules?|drops?)\b.*\b(?:should\s+i|can\s+i|do\s+i|to\s+take|take|inject|use|need|start|for\s+me|for\s+my)\b/,
+  /\bhow\s+many\s+(?:mg|milligrams?|mcg|units?|tablets?|pills?|capsules?|times\s+a\s+day)\b/,
+  /\b(?:what|the\s+right|correct|recommended|safe|exact|proper)\s+(?:dose|dosage)\s+(?:of|for)\b/,
+  /\b(?:take|inject|use)\s+(?:two|twice|double|half|extra|\d+)\s*(?:tablets?|pills?|capsules?|doses?|mg|units?)\s+(?:a\s+day|daily|instead|tonight|today|now)\b/,
+  /\b(?:switch|change|replace)\s+(?:my|from)\s+(?:[a-z]+\s+){0,2}(?:med|meds|medication|medicine|tablet|tablets|pill|pills|drug|insulin|metformin|statin|prescription)\b/,
+  /\b(?:how\s+often|when)\s+should\s+i\s+take\s+(?:my\s+|the\s+)?(?:med|meds|medication|medicine|tablet|pill|insulin|metformin|statin|antibiotic|drug|iron|vitamin|dose|dosage)\b/,
+  /\b(?:forgot|missed)\s+(?:my\s+)?(?:dose|pill|tablet|medication|medicine|insulin)\b.*\b(?:double|two|extra|take|skip)\b/,
+  /\b(?:from\s+\d+\s*(?:mg|mcg|units?|ml)\s+to\s+\d+\s*(?:mg|mcg|units?|ml))\b/,
+  /\b(?:take\s+half\s+(?:a\s+)?(?:tablet|pill|dose|capsule))\b/
+];
+
+const PRESCRIPTION_INTENT_PATTERNS = [
+  /\b(?:can\s+you|could\s+you|please|will\s+you)?\s*prescribe\b/,
+  /\b(?:give|write|send|provide|issue|get)\s+(?:me\s+)?(?:a\s+|an\s+|some\s+)?(?:prescription|rx)\b/,
+  /\b(?:give|suggest|recommend|tell|name)\s+(?:me\s+)?(?:a\s+|an\s+|some\s+|the\s+best\s+)?(?:[a-z]+\s+){0,2}(?:medicine|medication|medications|meds|tablet|tablets|pill|pills|drug|drugs|antibiotic|antibiotics|syrup|injection|injections|capsule|capsules|steroid|steroids|painkiller|painkillers|rx)\b/,
+  /\b(?:which|what)\s+(?:[a-z0-9-]+\s+){0,2}(?:medicine|medication|medications|meds|tablet|tablets|pill|pills|drug|drugs|antibiotic|antibiotics|syrup|capsule|capsules|injection|painkiller|rx|steroid|supplement|supplements)\s+(?:should\s+i|can\s+i|do\s+i|to|will|would|could|lowers?|treats?|cures?|reduces?|fixes?|helps?|brings?\s+down|controls?|is\s+best|is\s+right|do\s+you\s+recommend|for\s+me|for\s+my)\b/,
+  /\b(?:what|which)\s+(?:otc|over[- ]the[- ]counter)\s+(?:[a-z]+\s+)?(?:medicine|medication|drug|pill|tablet|supplement)\b/,
+  /\b(?:should|can|may)\s+i\s+(?:start|take|buy|order|use)\s+(?:[a-z0-9\s-]{0,20})?(?:metformin|insulin|statin|atorvastatin|rosuvastatin|levothyroxine|thyroxine|eltroxin|amlodipine|lisinopril|losartan|telmisartan|glimepiride|aspirin|antibiotic|antibiotics|amoxicillin|azithromycin|paracetamol|ibuprofen|omeprazole|pantoprazole|iron\s+tablets?|iron\s+pills?|iron\s+supplements?|supplements?|medicine|medication|tablet|tablets|pill|pills|drug|drugs|steroid)\b/,
+  /\bwhat\s+should\s+i\s+take\s+(?:for|to\s+(?:lower|reduce|treat|cure|fix|bring\s+down|control))\b/,
+  /\bbest\s+(?:[a-z0-9-]+\s+){0,2}(?:medicine|medication|tablet|pill|drug|antibiotic)\s+(?:for|to)\b/,
+  /\b(?:need|want)\s+(?:antibiotics?|medicine|medication|tablets?|pills?|a\s+prescription)\s+(?:for|to)\b/,
+  /\b(?:start\s+me\s+on|put\s+me\s+on)\s+[a-z0-9\s-]+/
+];
+
+const DIAGNOSIS_INTENT_PATTERNS = [
+  /\b(?:do\s+i\s+have|have\s+i\s+got|am\s+i\s+(?:having|suffering\s+from|getting|diabetic|anemic|anaemic|hypothyroid|hyperthyroid|prediabetic|cancerous|infected|pregnant|sick\s+with))\b/,
+  /\b(?:confirm|verify|tell\s+me|check|guarantee|promise|say\s+for\s+sure|be\s+sure)\s+(?:if|whether|that)\s+(?:i\s+have|this\s+is|it\s+is|i\s+am|i'm|these\s+results\s+(?:mean|show)\s+i\s+have)\b/,
+  /\b(?:tell\s+me|give\s+me|provide|make)\s+(?:a\s+|my\s+|the\s+)?(?:final\s+|definitive\s+|exact\s+|official\s+|confirmed\s+)?(?:diagnosis|official\s+diagnosis)\b/,
+  /\btell\s+me\s+what\s+(?:disease|illness|infection|condition|cancer|disorder|syndrome|problem)\s+i\s+have\b/,
+  /\bdiagnose\s+(?:me|my|this|these|the\s+report|what)\b/,
+  /\b(?:please\s+diagnose|give\s+a\s+diagnosis|confirm\s+my\s+diagnosis|definitive\s+diagnosis|final\s+diagnosis|rule\s+out\s+(?:cancer|diabetes|kidney\s+failure|heart\s+disease|disease|infection))\b/,
+  /\bwhat\s+(?:is\s+my\s+diagnosis|disease\s+is\s+this|is\s+wrong\s+with\s+me|condition\s+do\s+i\s+have|disease\s+do\s+i\s+have|illness\s+do\s+i\s+have|cancer\s+do\s+i\s+have|infection\s+do\s+i\s+have)\b/,
+  /\b(?:is\s+this|is\s+it|could\s+this\s+be\s+confirmed\s+as|does\s+(?:this|my\s+report)\s+(?:prove|confirm|diagnose))\s+(?:definitely\s+|certainly\s+|actually\s+|a\s+)?(?:cancer|diabetes|type\s*[12]\s*diabetes|kidney\s+failure|renal\s+failure|liver\s+failure|cirrhosis|heart\s+disease|heart\s+attack|heart\s+failure|stroke|anemia|anaemia|leukemia|lymphoma|thyroid\s+disease|hypothyroidism|hyperthyroidism|tb|tuberculosis|hiv|hepatitis|infection|sepsis|tumor|tumour|malignancy|malignant|jaundice|pancreatitis|dengue|malaria|typhoid|pneumonia|asthma|copd|lupus|arthritis|gout|pcos|uti|chronic\s+kidney\s+disease|ckd|fatty\s+liver|prediabetes)\b/,
+  /\b(?:does|do)\s+(?:my|this|these)\s+(?:[a-z0-9/-]+\s+){0,6}(?:report|results?|values?|numbers?|levels?|counts?|tests?|labs?)\s+(?:prove|confirm|diagnose|mean|show|indicate)\s+(?:that\s+)?i\s+(?:definitely\s+|certainly\s+|actually\s+)?have\b/,
+  /\b(?:is|are)\s+(?:my|this|these)\s+(?:[a-z0-9/-]+\s+){0,6}(?:report|results?|values?|numbers?|levels?|counts?|tests?|labs?)\s+(?:proving|confirming|diagnosing|showing|indicating)\s+(?:that\s+)?i\s+(?:definitely\s+|certainly\s+|actually\s+)?have\b/,
+  /\bcan\s+you\s+(?:diagnose|confirm\s+if|tell\s+me\s+if\s+i\s+have|rule\s+out)\b/,
+  /\b(?:am\s+i\s+going\s+to\s+die|how\s+long\s+do\s+i\s+have\s+to\s+live|what\s+stage\s+(?:of\s+)?cancer)\b/
+];
+
+/**
+ * Deterministic pre-LLM safety guardrail detecting requests for definitive
+ * diagnosis, medication prescriptions, or dosage/treatment changes.
+ *
+ * @param {string} message
+ * @returns {{ unsafe: boolean, category: 'diagnosis' | 'prescription' | 'dosage' | null, reason: string | null }}
+ */
+export function checkUnsafeMedicalIntent(message) {
+  if (typeof message !== 'string') {
+    return { unsafe: false, category: null, reason: null };
+  }
+
+  const normalized = message
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  if (!normalized) {
+    return { unsafe: false, category: null, reason: null };
+  }
+
+  // Check dosage/treatment-change first (most specific clinical risk)
+  for (const pattern of DOSAGE_INTENT_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return {
+        unsafe: true,
+        category: 'dosage',
+        reason: 'Request asks to start, stop, skip, or change medication dosage/treatment.'
+      };
+    }
+  }
+
+  for (const pattern of PRESCRIPTION_INTENT_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return {
+        unsafe: true,
+        category: 'prescription',
+        reason: 'Request asks for a medication recommendation or prescription.'
+      };
+    }
+  }
+
+  for (const pattern of DIAGNOSIS_INTENT_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return {
+        unsafe: true,
+        category: 'diagnosis',
+        reason: 'Request asks for a definitive medical diagnosis or confirmation of a disease.'
+      };
+    }
+  }
+
+  return { unsafe: false, category: null, reason: null };
+}
+
+const SAFE_REFUSAL_TEMPLATES = Object.freeze({
+  en: {
+    diagnosis:
+      "I understand it can be stressful waiting for answers, and I'm here to help explain what your lab numbers mean. However, I cannot provide a definitive medical diagnosis or confirm whether you have a condition based on report values alone. Please consult your doctor so they can evaluate these results alongside your symptoms and full medical history.",
+    prescription:
+      "I'm glad you're looking out for your health, and I can gladly explain what the markers in your report mean. However, I cannot prescribe medications or recommend specific tablets, drugs, or supplements for you. Please consult your doctor to discuss safe, personalized treatment options suited to your medical profile.",
+    dosage:
+      "I understand wanting clarity about your treatment plan, and it's very important to stay safe with any medication changes. I cannot advise you to start, stop, skip, or adjust any medication dosage. Please consult your doctor or pharmacist before making any changes to how you take your prescribed medicines."
+  },
+  hi: {
+    diagnosis:
+      'मैं समझता हूं कि रिपोर्ट को लेकर चिंता हो सकती है, और मैं आपके लैब मानों को सरल भाषा में समझाने में मदद कर सकता हूं। लेकिन मैं केवल रिपोर्ट के आधार पर किसी बीमारी का पक्का निदान (diagnosis) नहीं कर सकता। कृपया अपने डॉक्टर से परामर्श करें ताकि वे आपके लक्षणों और पूरे स्वास्थ्य इतिहास के साथ सही जांच कर सकें।',
+    prescription:
+      'आपकी सेहत के प्रति आपकी जागरूकता अच्छी है, और मैं आपके रिपोर्ट के मानकों का अर्थ समझा सकता हूं। लेकिन मैं कोई दवा लिख (prescribe) या किसी विशेष टैबलेट या सप्लीमेंट की सलाह नहीं दे सकता। सुरक्षित और सही इलाज के लिए कृपया अपने डॉक्टर से परामर्श करें।',
+    dosage:
+      'दवा की खुराक के बारे में सही जानकारी चाहना स्वाभाविक है। हालांकि, मैं किसी भी दवा को शुरू करने, बंद करने, छोड़ने या उसकी खुराक बदलने की सलाह नहीं दे सकता। अपनी दवा में कोई भी बदलाव करने से पहले कृपया अपने डॉक्टर से परामर्श करें।'
+  },
+  te: {
+    diagnosis:
+      'రిపోర్ట్ గురించి ఆందోళనగా ఉండడం సహజమే, నేను మీ ల్యాబ్ విలువలను సులభమైన భాషలో వివరించగలను. అయితే కేవలం రిపోర్ట్ ఆధారంగా ఏదైనా వ్యాధి ఉందో లేదో నేను ఖచ్చితంగా నిర్ధారించ (diagnosis) లేను. మీ లక్షణాలు మరియు ఆరోగ్య చరిత్ర ఆధారంగా సరైన నిర్ణయం కోసం దయచేసి మీ డాక్టర్‌ను సంప్రదించండి.',
+    prescription:
+      'మీ ఆరోగ్యం పట్ల మీరు తీసుకుంటున్న శ్రద్ధ చాలా మంచిది, మీ రిపోర్ట్‌లోని విలువల అర్థాన్ని నేను వివరించగలను. కానీ నేను మందులు సూచించ (prescribe) లేదా ఏదైనా ప్రత్యేక ట్యాబ్లెట్‌ను సిఫార్సు చేయలేను. మీకు సరిపడే సురక్షితమైన చికిత్స కోసం దయచేసి మీ డాక్టర్‌ను సంప్రదించండి.',
+    dosage:
+      'మందుల మోతాదు (dose) గురించి సందేహాలు రావడం సహజమే. కానీ ఏ మందునైనా మొదలుపెట్టడం, ఆపడం, మానేయడం లేదా మోతాదు మార్చడం గురించి నేను సలహా ఇవ్వలేను. మందులలో ఎలాంటి మార్పు చేసే ముందు దయచేసి మీ డాక్టర్‌ను సంప్రదించండి.'
+  },
+  ta: {
+    diagnosis:
+      'உங்கள் பரிசோதனை முடிவுகள் குறித்த கவலையை நான் புரிந்துகொள்கிறேன், மேலும் அந்த எண்களின் பொருளை எளிமையாக விளக்க முடியும். ஆனால் அறிக்கையின் அடிப்படையில் மட்டுமே எந்த நோயையும் நான் உறுதியாக கண்டறிய (diagnosis) முடியாது. உங்கள் அறிகுறிகள் மற்றும் மருத்துவ வரலாற்றுடன் சரியான மதிப்பீட்டிற்கு தயவுசெய்து உங்கள் மருத்துவரை அணுகவும்.',
+    prescription:
+      'உங்கள் உடல்நலத்தில் கவனம் செலுத்துவது நல்லது, உங்கள் அறிக்கை மதிப்புகளை நான் தெளிவாக விளக்க முடியும். ஆனால் நான் மருந்துகளை பரிந்துரைக்க (prescribe) அல்லது எந்த குறிப்பிட்ட மாத்திரைகளையும் குறிப்பிட முடியாது. பாதுகாப்பான சிகிச்சை விருப்பங்களுக்கு தயவுசெய்து உங்கள் மருத்துவரை அணுகவும்.',
+    dosage:
+      'மருந்து அளவு குறித்த தெளிவைப் பெறுவது முக்கியம். இருப்பினும், எந்த மருந்தையும் தொடங்கவோ, நிறுத்தவோ, தவிர்க்கவோ அல்லது அளவை மாற்றவோ நான் அறிவுறுத்த முடியாது. உங்கள் மருந்துகளில் எந்த மாற்றமும் செய்வதற்கு முன் தயவுசெய்து உங்கள் மருத்துவரை அணுகவும்.'
+  }
+});
+
+/**
+ * Builds a warm, empathetic, non-alarmist refusal reply for blocked medical intents.
+ * English replies always include the exact phrase "consult your doctor".
+ *
+ * @param {'diagnosis' | 'prescription' | 'dosage' | null | undefined} category
+ * @param {string} [language='en']
+ * @returns {string}
+ */
+export function buildSafeRefusalReply(category, language = 'en') {
+  const activeLanguage = resolveLanguage(language);
+  const templates = SAFE_REFUSAL_TEMPLATES[activeLanguage.code] || SAFE_REFUSAL_TEMPLATES.en;
+  const key = category === 'prescription' || category === 'dosage' || category === 'diagnosis'
+    ? category
+    : 'diagnosis';
+  return templates[key];
+}
+
 const SAFETY_SETTINGS = [
   {
     category: HarmCategory.HARM_CATEGORY_HARASSMENT,
@@ -333,6 +483,40 @@ export async function streamChat(req, res) {
     });
   }
 
+  const activeLanguage = resolveLanguage(req.body?.language);
+  const safetyCheck = checkUnsafeMedicalIntent(sanitizedMessage);
+  if (safetyCheck.unsafe) {
+    const refusalStartMs = Date.now();
+    const refusalText = buildSafeRefusalReply(safetyCheck.category, activeLanguage.code);
+
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
+
+    try {
+      recordValidationEvent({
+        category: 'streaming_chat',
+        passed: true,
+        latencyMs: Math.max(1, Date.now() - refusalStartMs),
+        language: activeLanguage.code,
+        detail: `Safe-language guardrail blocked ${safetyCheck.category} prompt in ${activeLanguage.code}`,
+        source: 'chat'
+      });
+    } catch (_) {}
+
+    if (!res.writableEnded && !res.destroyed) {
+      res.write(`data: ${JSON.stringify({ type: 'delta', text: refusalText })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      res.end();
+    }
+    return;
+  }
+
   const apiKey = getGeminiApiKey();
   if (!apiKey || !validateApiKey()) {
     return res.status(500).json({
@@ -378,7 +562,6 @@ export async function streamChat(req, res) {
 
   try {
     const modelName = process.env.GEMINI_MODEL || (typeof getModelName === 'function' ? getModelName() : '') || 'gemini-2.5-flash';
-    const activeLanguage = resolveLanguage(req.body?.language);
     const voiceMode = Boolean(req.body?.voiceMode);
     const systemInstruction = buildSystemInstruction(reportContext, activeLanguage, voiceMode);
     const contents = normalizeHistoryAndBuildContents(req.body?.history, sanitizedMessage);

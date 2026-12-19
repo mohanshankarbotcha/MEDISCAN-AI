@@ -10,6 +10,9 @@ const router = express.Router();
 
 router.post('/signup', authLimiter, authController.signup);
 router.post('/login', authLimiter, authController.login);
+router.post('/refresh', authController.refresh);
+router.post('/logout', authController.logout);
+router.delete('/account', authController.deleteAccount);
 router.post('/verify-email', authController.verifyEmail);
 router.post('/forgot-password', authController.forgotPassword);
 

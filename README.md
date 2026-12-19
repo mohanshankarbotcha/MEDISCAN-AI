@@ -287,6 +287,14 @@ erDiagram
 | **Local Dev Routing** | Next.js `rewrites()` proxies `/api/:path*` to `http://localhost:5000/api/:path*` while `NEXT_PUBLIC_API_URL` stays empty for same-origin requests. |
 | **Supported Languages (10)** | `en` (English), `te` (తెలుగు), `hi` (हिन्दी), `ta` (தமிழ்), `kn` (ಕನ್ನಡ), `ml` (മലയാളം), `bn` (বাংলা), `mr` (मराठी), `gu` (ગુજરાતી), `pa` (ਪੰਜਾਬੀ) — defined canonically in `backend/src/config/languages.js`. |
 
+#### OWASP ZAP Baseline Security Scan
+
+Run a non-intrusive passive baseline scan against the live deployment with Docker:
+
+```bash
+docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://mediscan-ai-fcfn.vercel.app/
+```
+
 ---
 
 ## Project Structure
