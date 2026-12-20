@@ -126,5 +126,4 @@ Make sure both servers are running:
 
 ---
 
-*Designed by Aditya, an area student*
-**CREATED BY BMS**
+**Team Code:** `HWA26-PHEY`

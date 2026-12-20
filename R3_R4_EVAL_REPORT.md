@@ -1,6 +1,6 @@
 # MediScan AI — R3 & R4 Evaluation Report
 
-- **Generated:** `2026-12-19T13:37:59.198Z`
+- **Generated:** `2026-12-20T04:44:03.948Z`
 - **Node.js Version:** `v24.21.0`
 - **Reproducible Command:** `cd backend && npm run eval:r3r4`
 - **Overall Verdict:** **ALL CHECKS PASSED**

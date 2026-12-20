@@ -1,6 +1,6 @@
 # MediScan AI — R2 Evaluation Report
 
-- **Generated:** `2026-12-19T13:21:34.041Z`
+- **Generated:** `2026-12-20T04:44:02.966Z`
 - **Node.js Version:** `v24.21.0`
 - **Reproducible Command:** `cd backend && npm run eval:r2`
 - **Overall Verdict:** **PASS (4/4 Gates)**

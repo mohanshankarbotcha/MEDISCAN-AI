@@ -100,8 +100,7 @@ Highlights zero-retention PII scrubbing, lab-specific reference fidelity, non-me
 ## System Architecture
 
 **Live Deployment:** https://mediscan-ai-fcfn.vercel.app/  
-**Repository:** https://github.com/mohanshankarbotcha/MEDISCAN-AI.git  
-**Event:** HackWithAditya 2026 (Team MediScan AI — Aditya Degree College, Rajahmundry)
+**Team Code:** `HWA26-PHEY`
 
 MediScan AI is a **decoupled full-stack multi-service platform** deployed under a single Vercel domain with same-origin `/api/*` routing (`vercel.json`). Every uploaded medical report passes through a **zero-retention PII scrubbing stage** and a **fail-fast non-medical gatekeeper** before reaching Google Gemini 2.5 Flash, is stored with full audit traceability via Prisma + SQLite, and can be read aloud across **10 Indian & English languages** using a **low-latency dual-route streaming voice engine**.
 
@@ -493,4 +492,4 @@ Open **http://localhost:3000** in your browser. Next.js proxies `/api/*` directl
 
 > **Decision-Support Aid Only:** MediScan AI translates medical report terminology for educational understanding and does not provide a medical diagnosis. Always review findings with a qualified physician.
 
-**CREATED BY BMS** · Licensed under MIT
+**HWA26-PHEY** · Licensed under MIT
